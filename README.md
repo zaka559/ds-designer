@@ -17,7 +17,7 @@ AI agents design websites, web apps and mobile apps as real HTML pages. You watc
 You need [Node.js](https://nodejs.org) 24 or newer, and Edge, Chrome or Playwright's Chromium.
 
 ```sh
-npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.3.0.tgz
+npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.3.1.tgz
 ds-designer setup
 ds-designer info
 ```

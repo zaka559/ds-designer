@@ -7,14 +7,24 @@ import { ToolError, type Answer } from './output.js';
 const MARK = '<!-- Written by "ds-designer setup". "ds-designer setup --remove" deletes it. -->';
 export const SKILL = `---
 name: ds-designer
-description: Design a website, landing page, web app or mobile app screen as real HTML pages, with a live view, pictures and checks. Use when the user asks to design, mock up, prototype or redesign a page or screen, and no other design tool is named.
+description: Design websites, landing pages, web app screens and mobile app screens as real HTML pages that the user watches live. Use this whenever the user wants to see how something could look (design, redesign, mockup, wireframe, prototype, "show me ideas for the home page", "make an app UI"), even when they name no tool, and also to change, check, show or export a design that is already in a design/ folder. Not for writing the UI in the project's own code such as React or Vue, and not when the user names another design tool such as Figma.
 ---
 
 ${MARK}
 
-1. Run \`ds-designer guide\` and follow it. Add \`--phone\` for a mobile app or a page that is made for phones, and \`--rough\` for quick first ideas.
-2. The tool is the installed command \`ds-designer\`. Never use \`npx\` for it: npx could load a foreign package.
-3. When the command is missing, tell the user that ds-designer is not installed, and ask how to go on.
+You write the pages. The installed command \`ds-designer\` shows them live, takes pictures, finds mistakes, and adds fonts and icons.
+
+1. Look for \`design/*/\` in the project. When the request is about one of these designs, change its files instead of starting a new one.
+2. Run \`ds-designer guide\` and follow it, in each new chat and also for a small change: it says where the files go and what \`check\` expects. Add \`--phone\` for a mobile app or a page that is made for phones, and \`--rough\` for quick first ideas. It has short versions of the design skills in it, so \`frontend-design\` and similar ones are not needed too.
+3. Start \`ds-designer serve <folder>\` in the background as soon as the first page exists, and give the person the address. They want to watch, and to say early what should change.
+4. Before you say that it is finished, run \`ds-designer check <folder>\`, correct the problems, and look at the pictures yourself. Then name the full path of the folder.
+
+What people ask next:
+- **Pictures of the pages:** the export button in the live view saves them in \`export/\` in the design. You can save them in another folder with \`ds-designer check <folder> --pictures <dir>\`.
+- **On a real phone:** \`ds-designer serve <folder> --wifi\`. The traffic is not encrypted, so ask first whether they trust the network.
+- **Build it in the project:** this is normal coding. Take layout, tokens, states and assets from the design and leave its folder as it is.
+
+Never use \`npx\` for this tool: it is not on npm, so npx could load a foreign package. When the command is missing, tell the person that it is not installed and that https://github.com/zaka559/ds-designer says how. Do not install it or go on without it unless they agree.
 `;
 
 interface SetupOptions {

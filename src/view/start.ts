@@ -50,8 +50,6 @@ export function startPage(design: Design, version: string): string {
   <p>Full-length PNGs, saved in <b>export</b>. Older ones are replaced.</p></div>
   <div id="all">${SIZE_BUTTONS.map(([value, text, picture]) => `<label><input type="checkbox" value="${value}:"><span>${picture}All ${text.toLowerCase()}</span></label>`).join('')}</div></div>
   <div id="choice"></div>
-  <p id="problem" role="alert"></p>
-  <p id="saved" role="status"></p>
   <footer><button type="button" id="cancel">Cancel</button><button id="save"></button></footer>
 </form></dialog>`
     : `<main class="message"><h1>No pages yet</h1><p>They appear here as soon as the first one is saved.</p></main>`;
@@ -126,12 +124,16 @@ dialog .top { display: flex; flex-wrap: wrap; align-items: center; justify-conte
 .shot .view { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; background: #fff; }
 .shot svg { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: #0a0a0a; color: #fff; box-shadow: 0 0 0 2px #fff; opacity: 0; transform: scale(0.6); transition: opacity 120ms, transform 120ms; }
 .shot :checked ~ svg { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .shot svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shot svg { transition: none; } .toast { animation: none; } }
 #choice[inert] { opacity: 0.5; }
-dialog > form > p { margin: 14px 24px 0; }
-#problem { color: #b3261e; }
-#saved code { display: block; margin-top: 2px; color: #0a0a0a; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
-:is(#problem, #saved):empty { display: none; }
+.toast { position: fixed; inset: auto 20px 20px auto; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: min(320px, calc(100vw - 40px)); margin: 0; padding: 14px 10px 14px 14px; border: 1px solid #dcdcdc; border-radius: 12px; background: #fff; color: #0a0a0a; box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); font-size: 14px; line-height: 1.4; animation: rise 180ms ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.toast > svg { width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #187a3f; color: #fff; }
+.toast.error > svg { background: #b3261e; }
+.toast b { font-weight: 600; }
+.toast p { grid-column: 2; margin: 0; color: #595959; overflow-wrap: anywhere; }
+.toast .copy { grid-column: 2; justify-self: start; margin-top: 10px; height: 30px; padding: 0 12px; border: 1px solid #d6d6d6; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.toast .copy:hover { background: #f0f0f0; }
 dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 24px; }
 dialog footer button { height: 36px; padding: 0 16px; border: 1px solid #d6d6d6; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
 dialog footer button:hover { background: #f0f0f0; }
@@ -369,9 +371,30 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
   const ticks = (way = '') => [...choice.querySelectorAll('input')].filter((tick) => tick.value.startsWith(way));
   const plural = (n) => n + (n === 1 ? ' picture' : ' pictures');
   let running;
-  function clear() {
-    $('problem').textContent = $('saved').textContent = '';
-    $('cancel').textContent = 'Cancel';
+
+  /** One at a time. A mistake stays until it is closed. */
+  function toast(text, path) {
+    document.querySelector('.toast')?.remove();
+    const box = make('div', { className: 'toast' + (path ? '' : ' error'), popover: 'manual' });
+    box.setAttribute('role', path ? 'status' : 'alert');
+    box.innerHTML = path ? '${icon('<path d="m3 8.5 3.2 3.2L13 4.8"/>')}' : '${icon('<path d="M8 3v6M8 12.5v.1"/>')}';
+    const close = make('button', { className: 'icon', type: 'button', title: 'Close' });
+    close.setAttribute('aria-label', 'Close message');
+    close.innerHTML = '${icon('<path d="m4 4 8 8M12 4l-8 8"/>')}';
+    close.addEventListener('click', () => box.remove());
+    box.append(make('b', { textContent: path ? 'Export complete' : 'Export failed' }), close, make('p', { textContent: text }));
+    if (path) {
+      const copy = make('button', { className: 'copy', type: 'button', textContent: 'Copy path' });
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(path); copy.textContent = 'Copied'; } catch { prompt('Copy the path:', path); }
+      });
+      box.append(copy);
+      const leave = () => (box.matches(':hover, :focus-within') ? setTimeout(leave, 2000) : box.remove());
+      setTimeout(leave, 8000);
+    }
+    // An open window makes everything outside of it unusable. A popover stands above both.
+    (exporter.open ? exporter : document.body).append(box);
+    box.showPopover();
   }
 
   function count() {
@@ -382,6 +405,7 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
     for (const all of alls) all.checked = ticks(all.value).every((tick) => tick.checked);
   }
   $('export').addEventListener('click', () => {
+    document.querySelector('.toast')?.remove();
     const ready = pages.filter((p) => p.exists);
     const shot = (p, way) => {
       const input = make('input', { type: 'checkbox', value: way + ':' + p.file, checked: p === page && way === size() });
@@ -395,18 +419,15 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
     choice.replaceChildren(...ready.map((p) => make('fieldset', {}, make('legend', { textContent: p.title }), make('div', { className: 'shots' }, ...p.sizes.map((way) => shot(p, way))))));
     for (const all of alls) all.parentElement.hidden = !ticks(all.value).length;
     choice.style.setProperty('--card', ready.some((p) => p.sizes.includes('desktop')) ? '299px' : '92px');
-    clear();
     count();
     exporter.showModal();
     choice.querySelector(":checked")?.closest("fieldset").scrollIntoView({ block: "center" });
   });
   $('all').addEventListener('change', ({ target }) => {
     for (const tick of ticks(target.value)) tick.checked = target.checked;
-    clear();
     count();
   });
   choice.addEventListener('change', () => {
-    clear();
     count();
   });
   $('cancel').addEventListener('click', () => exporter.close());
@@ -418,17 +439,16 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
     event.preventDefault();
     if (running) return;
     const own = running = new AbortController();
-    clear();
     count();
     try {
       const wanted = new URLSearchParams(ticks().filter((tick) => tick.checked).map((tick) => ['picture', tick.value]));
       const answer = await fetch('/_ds/export?' + wanted, { signal: own.signal });
       if (!answer.ok) throw new Error(await answer.text());
       const { folder, files } = await answer.json();
-      $('saved').replaceChildren(plural(files.length) + ' saved in', make('code', { textContent: folder }));
-      $('cancel').textContent = 'Close';
+      exporter.close();
+      toast(plural(files.length) + ' saved.', folder);
     } catch (err) {
-      if (!own.signal.aborted) $('problem').textContent = err instanceof TypeError ? 'The live view was closed.' : err.message;
+      if (!own.signal.aborted) toast(err instanceof TypeError ? 'The live view was closed.' : err.message);
     } finally {
       running = undefined;
       count();

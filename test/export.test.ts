@@ -50,8 +50,12 @@ test('export: the page in view is saved in full length, and the design does not 
   const before = await version();
   assert.equal(await v.page.locator('#save').textContent(), 'Export 1 picture');
   await v.page.locator('#save').click();
-  await v.page.locator('#saved', { hasText: '1 picture saved in' }).waitFor();
-  assert.equal(await v.page.locator('#saved code').textContent(), v.target);
+  await v.page.locator('.toast', { hasText: '1 picture saved' }).waitFor();
+  await v.page.evaluate(() => { navigator.clipboard.writeText = async (text) => { document.title = text; }; });
+  await v.page.getByRole('button', { name: 'Copy path' }).click();
+  await v.page.getByRole('button', { name: 'Copied' }).waitFor();
+  assert.equal(await v.page.title(), v.target);
+  assert.equal(await v.page.locator('#exporter').isVisible(), false);
   assert.deepEqual(fs.readdirSync(v.target), ['T1-home-desktop.png']);
   assert.match(sizeOf(fs.readFileSync(path.join(v.target, 'T1-home-desktop.png'))), /^1440x15\d\d$/);
   await v.page.waitForTimeout(300);
@@ -68,7 +72,7 @@ test('export: several pages, without sizes and pages that do not exist, and othe
   await v.page.getByLabel('All mobile').check();
   assert.equal(await v.page.locator('#save').textContent(), 'Export 3 pictures');
   await v.page.locator('#save').click();
-  await v.page.locator('#saved', { hasText: '3 pictures saved in' }).waitFor();
+  await v.page.locator('.toast', { hasText: '3 pictures saved' }).waitFor();
   assert.deepEqual(fs.readdirSync(v.target).sort(), ['T1-home-desktop.png', 'T1-home-mobile.png', 'app-mobile.png', 'mine.txt']);
   assert.equal(sizeOf(fs.readFileSync(path.join(v.target, 'app-mobile.png'))), '390x844');
 });
@@ -80,7 +84,7 @@ test('export: a link that leads out of the design is refused', async (t) => {
   fs.mkdirSync(outside);
   fs.symlinkSync(outside, v.target, 'junction');
   await v.page.locator('#save').click();
-  await v.page.locator('#problem', { hasText: 'is a link' }).waitFor();
+  await v.page.locator('.toast.error', { hasText: 'is a link' }).waitFor();
   assert.deepEqual(fs.readdirSync(outside), []);
 });
 
@@ -93,6 +97,9 @@ test('export: without a choice the button is off, and a problem is shown', async
   await box('App', 'Mobile').check();
   await v.page.route('**/_ds/export*', (route) => route.fulfill({ status: 500, body: 'App: the page did not finish loading' }));
   await v.page.locator('#save').click();
-  await v.page.locator('#problem', { hasText: 'did not finish loading' }).waitFor();
+  await v.page.locator('.toast.error', { hasText: 'did not finish loading' }).waitFor();
+  // The window stays open, and the message can be closed there.
+  await v.page.getByRole('button', { name: 'Close message' }).click();
+  assert.equal(await v.page.locator('.toast').count(), 0);
   assert.equal(await v.page.locator('#save').isDisabled(), false);
 });
