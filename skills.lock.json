@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "skills": {
+    "better-layout": {
+      "repo": "jakubkrehel/skills",
+      "commit": "46f3c57bdbdf8667df2722cd2ae8a2ea6fde9df6",
+      "license": "MIT",
+      "treeHash": "1644d559f8b051e5e5692d911b132713f5d74f88e659dc3b09ef23996ac219a7"
+    },
+    "mobile-native": {
+      "repo": "emilkowalski/skills",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "license": "MIT",
+      "treeHash": "70acccd067ee7b17498f981fabb0ac6dfd6e2aae03a5b2efe420b8416725338b"
+    },
+    "frontend-design": {
+      "repo": "anthropics/skills",
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "license": "Apache-2.0",
+      "treeHash": "41fd2b98b45443285e053223fd12fa082ce534173e2e3075d96838e52f8b44f2"
+    },
+    "ui-research": {
+      "repo": "emilkowalski/skills",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "license": "MIT",
+      "treeHash": "afb48d5e9c8f998612af53ddb5c160eb33d6d2b2e13600b036a25b166990aa9f"
+    },
+    "emil-design-eng": {
+      "repo": "emilkowalski/skills",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "license": "MIT",
+      "treeHash": "ae96d7cd9ff0db2ed2bf6e4ab8885e00ef24db9b3181e27cbb4927050ac37880"
+    }
+  }
+}
