@@ -4,6 +4,18 @@ export interface Measured {
   links: Array<{ text: string; href: string; leaves: boolean }>;
   anchors: string[];
   height: number;
+  texts: Text[];
+}
+
+/** One text of the page, with its lines as they stand before scrolling. */
+export interface Text {
+  text: string;
+  name: string;
+  /** Red, green, blue from 0 to 255 and the strength from 0 to 1. */
+  color: number[];
+  /** The contrast that it needs. */
+  need: number;
+  lines: Array<{ x: number; y: number; width: number; height: number }>;
 }
 
 /** Runs in the page, so it can only use what is inside of it. */
@@ -63,7 +75,8 @@ export function measure(p: { width: number; phone: boolean; hints: boolean }): M
     leaves: a.closest('[data-leaves]') !== null,
   }));
   const anchors = [...document.querySelectorAll('[id], a[name]')].flatMap((el) => [el.id, el.getAttribute('name') ?? '']).filter(Boolean);
-  const done = (): Measured => ({ errors, hints: [...new Set(hints)], links, anchors, height: root.scrollHeight });
+  const found: Text[] = [];
+  const done = (): Measured => ({ errors, hints: [...new Set(hints)], links, anchors, height: root.scrollHeight, texts: found });
   if (!p.hints) return done();
 
   // Text with its lines
@@ -125,12 +138,15 @@ export function measure(p: { width: number; phone: boolean; hints: boolean }): M
   for (const { el, text, lines } of texts) {
     if (!lines.length || el.closest(':disabled, [aria-disabled="true"]')) continue;
     const back = plainBehind(el), style = getComputedStyle(el), front = rgba(style.color);
+    const px = parseFloat(style.fontSize), large = px >= 24 || (px >= 18.66 && Number(style.fontWeight) >= 700), need = large ? 3 : 4.5;
+    let strength = front[3] / 255;
+    for (let up: Element | null = el; up; up = up.parentElement) strength *= Number(getComputedStyle(up).opacity);
+    if (strength > 0) found.push({ text, name: nameOf(el), color: [...front.slice(0, 3), strength], need, lines: lines.map((l) => ({ x: l.x + scrollX, y: l.y + scrollY, width: l.width, height: l.height })) });
     if (!back || front[3] < 255) continue;
     if (pictures.some(({ el: pic, box }) => !pic.contains(el) && !el.contains(pic) && lines.some((l) => l.left < box.right && l.right > box.left && l.top < box.bottom && l.bottom > box.top))) continue;
     const a = light(front), b = light(back);
     const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    const px = parseFloat(style.fontSize), large = px >= 24 || (px >= 18.66 && Number(style.fontWeight) >= 700);
-    if (ratio < (large ? 3 : 4.5)) hints.push(`low contrast ${ratio.toFixed(1)}:1: "${text}" in ${nameOf(el)}`);
+    if (ratio < need) hints.push(`low contrast ${ratio.toFixed(1)}:1: "${text}" in ${nameOf(el)}`);
   }
 
   // Small buttons on a phone
@@ -160,4 +176,64 @@ export function measure(p: { width: number; phone: boolean; hints: boolean }): M
     if (Math.max(...gaps) - Math.min(...gaps) > 2) hints.push(`uneven gaps ${gaps.slice(0, 6).join(', ')} px in ${nameOf(el)}`);
   }
   return done();
+}
+
+/** Which texts stand over something that moves, at this moment. Runs in the page, while motion is on. */
+export function overMoving(texts: Text[]): boolean[] {
+  const moving = new Set<Element>(document.querySelectorAll('canvas, video'));
+  for (const animation of document.getAnimations()) {
+    const { target } = animation.effect as KeyframeEffect;
+    // Something with words in it is not a background, for example a line of words that runs.
+    if (target && !target.textContent!.trim() && animation.effect!.getTiming().iterations === Infinity) moving.add(target);
+  }
+  const boxes = [...moving].filter((el) => el.checkVisibility({ visibilityProperty: true })).map((el) => el.getBoundingClientRect());
+  return texts.map(({ lines }) => lines.some((l) => boxes.some((b) => l.x < b.right + scrollX && l.x + l.width > b.left + scrollX && l.y < b.bottom + scrollY && l.y + l.height > b.top + scrollY)));
+}
+
+/** Shows one moment of everything that moves. Runs in the page. */
+export function showMoment(seconds: number): Promise<void> {
+  for (const canvas of document.querySelectorAll('canvas')) canvas.dispatchEvent(new CustomEvent('effect-time', { detail: seconds }));
+  for (const animation of document.getAnimations()) {
+    if (animation.timeline !== document.timeline) continue;
+    if (animation.effect!.getTiming().iterations !== Infinity) animation.finish();
+    else {
+      animation.pause();
+      animation.currentTime = seconds * 1000;
+    }
+  }
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+}
+
+/** The contrast of each text on this picture of the page without its texts. Runs in the page. */
+export async function contrastOn(p: { png: string; top: number; texts: Text[] }): Promise<number[]> {
+  const image = new Image();
+  image.src = `data:image/png;base64,${p.png}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const pen = canvas.getContext('2d', { willReadFrequently: true })!;
+  pen.drawImage(image, 0, 0);
+  const light = (rgb: number[]): number => {
+    const [x, y, z] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+  };
+  return p.texts.map(({ color, lines }) =>
+    Math.min(
+      ...lines.map((l) => {
+        const x = Math.max(0, Math.round(l.x)), y = Math.max(0, Math.round(l.y - p.top));
+        const width = Math.min(canvas.width - x, Math.round(l.width)), height = Math.min(canvas.height - y, Math.round(l.height));
+        if (width < 1 || height < 1) return 21;
+        const { data } = pen.getImageData(x, y, width, height);
+        const ratios: number[] = [];
+        for (let i = 0; i < data.length; i += 4 * 7) {
+          const back = [data[i], data[i + 1], data[i + 2]], front = back.map((v, c) => color[3] * color[c] + (1 - color[3]) * v);
+          const a = light(front), b = light(back);
+          ratios.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+        }
+        // A thin bright line does not hide a word: 5 of 100 points may be worse.
+        return ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.05)];
+      }),
+    ),
+  );
 }

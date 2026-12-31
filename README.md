@@ -7,6 +7,7 @@ AI agents design websites, web apps and mobile apps as real HTML pages. You watc
 - **Real pages.** Plain HTML, CSS and JavaScript with working links. No account, no design program, no build step.
 - **Live view.** Pages reload when the agent saves. The page list marks what changed and shows what is still missing.
 - **Checks.** The tool takes pictures and finds mistakes such as dead links, sideways scrolling and weak contrast.
+- **Moving backgrounds.** Flowing light, glass or floating shapes, drawn by the agent for your design, with a still version for reduced motion.
 - **Fonts and icons.** Saved in the design together with their licenses, so a design works without internet.
 - **Any agent.** Everything is a command, so every agent that can run commands can use it. No MCP server is needed.
 
@@ -17,7 +18,7 @@ AI agents design websites, web apps and mobile apps as real HTML pages. You watc
 You need [Node.js](https://nodejs.org) 24 or newer, and Edge, Chrome or Playwright's Chromium.
 
 ```sh
-npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.3.1.tgz
+npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.4.0.tgz
 ds-designer setup
 ds-designer info
 ```
@@ -113,6 +114,7 @@ This prints a second address with a key for phones in the same network. On a pho
 | [`check <folder> [page...]`](#check) | Takes pictures and finds mistakes |
 | [`add <folder> font "<family>"`](#add-a-font) | Saves a font from Google Fonts |
 | [`add <folder> icon <name>...`](#add-icons) | Saves icons from one free set |
+| [`add <folder> effect`](#add-a-moving-background) | Saves a helper for a moving background |
 | [`guide`](#guide) | Prints the instructions for the agent |
 | [`setup`](#setup) | Tells your agents about the tool |
 | [`info`](#info) | Shows the version, the browser and what is missing |
@@ -143,7 +145,7 @@ ds-designer check design/tea-shop --pictures pictures
 It opens each page in every planned size and also at 360 px width.
 
 - **Problems** must be corrected: script errors, missing files, requests to other sites, dead links, sideways scrolling, empty pages, and pages that are missing or not in the plan.
-- **Hints** can be wrong: weak contrast, cut-off text, small touch areas and uneven gaps.
+- **Hints** can be wrong: weak contrast, cut-off text, small touch areas and uneven gaps. Words over a moving background are measured at several moments, which takes about two seconds more for each page.
 
 | Option | Meaning |
 |---|---|
@@ -172,6 +174,16 @@ ds-designer add design/book-shop icon book --set phosphor
 ```
 
 Saves the icons in `assets/icons.svg` and prints the lines to use. Sets: `lucide` (default), `phosphor`, `tabler`, `heroicons`, `material-symbols`. A design uses one set.
+
+### add a moving background
+
+```sh
+ds-designer add design/tea-shop effect
+```
+
+Saves the helper `effects/play.js` and prints the rules for the agent. The agent writes the picture itself, so each design gets its own: flowing light, folds of glass, floating spheres behind a glass card. Describe what you want in the chat, or show a picture of the mood.
+
+The helper runs one small shader without a library. It stands still with reduced motion and on slow devices, and pauses when nobody sees it. Without WebGL, the page shows its normal CSS background.
 
 ### guide
 

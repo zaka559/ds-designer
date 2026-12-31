@@ -4,6 +4,11 @@ export const LIVE_JS = String.raw`(() => {
 
   // The names come from the start page, and stay when a link opens another page.
   const small = window.name === 'ds-small';
+  // Many moving backgrounds at once are too much for a computer, so the small pictures stand still.
+  if (small) {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) => real(/prefers-reduced-motion/.test(query) ? (/no-preference/.test(query) ? 'not all' : 'all') : query);
+  }
   // A scrollbar would take 15 px of the 390 px in the phone rim.
   if (small || window.name === 'ds-phone') {
     const style = document.createElement('style');

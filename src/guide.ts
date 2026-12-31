@@ -37,6 +37,7 @@ ${
 ## Commands
 - \`ds-designer serve <folder>\` keeps running, so start it in the background. Give the person the address. Pages reload when you save.
 - \`ds-designer add <folder> font "<family>" [italic] [arabic ...]\` and \`ds-designer add <folder> icon menu arrow-right\` save files with their license and print the lines to use.
+- \`ds-designer add <folder> effect\` saves a helper for a moving background, such as light, glass, folds or spheres, and prints its rules. Only when it is asked for or tells something about the subject.
 - \`ds-designer check <folder> [page]\` takes pictures and lists mistakes. Run it after the first version and after corrections. Open the pictures and judge them yourself: a clean check does not mean a good design. Correct every problem. A hint can be wrong. In a long picture, a fixed bar stands where the first screen ends: that is no mistake.
 
 ## Must work

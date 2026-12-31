@@ -1,5 +1,5 @@
 import type { Browser, Page } from 'playwright';
-import { measure } from './measure.js';
+import { contrastOn, measure, overMoving, showMoment, type Text } from './measure.js';
 
 export interface Visit {
   url: string;
@@ -38,6 +38,9 @@ const PART_HEIGHT = 1800;
 const AT_ONCE = 4;
 const LOAD_MS = 15_000;
 const READY_MS = 5_000;
+/** Seconds of a moving background that are looked at. */
+const MOMENTS = [0, 3, 8, 17, 31, 54];
+const MOMENTS_MS = 8_000;
 
 /** The results have the order of the visits. */
 export async function visitAll(browser: Browser, visits: Visit[]): Promise<VisitResult[]> {
@@ -145,6 +148,32 @@ async function look(page: Page, visit: Visit, result: VisitResult, loadMs: numbe
   result.full = await shot(0, height, true);
   if (visit.parts === false) return;
   for (let y = 0; y < height; y += PART_HEIGHT) result.parts.push(await shot(y, Math.min(PART_HEIGHT, height - y), true));
+  result.hints.push(...(await readable(page, visit.width, height, measured.texts)));
+}
+
+/** Words over a moving background, at several moments. The last step, because it changes the page. */
+async function readable(page: Page, width: number, height: number, all: Text[]): Promise<string[]> {
+  await page.evaluate(showMoment, 0); // first, so that nothing starts to run
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // A shape can reach a word later, so every moment counts.
+  const over = new Set<number>();
+  for (const seconds of MOMENTS) {
+    await page.evaluate(showMoment, seconds);
+    (await page.evaluate(overMoving, all)).forEach((yes, i) => yes && over.add(i));
+  }
+  const texts = all.filter((t, i) => over.has(i) && t.lines.every((l) => l.y >= 0 && l.y + l.height <= height));
+  if (!texts.length) return [];
+  await page.addStyleTag({ content: '*, ::before, ::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }' });
+  const lines = texts.flatMap((t) => t.lines);
+  const top = Math.floor(Math.min(...lines.map((l) => l.y))), bottom = Math.ceil(Math.max(...lines.map((l) => l.y + l.height)));
+  const worst = texts.map(() => 21), end = Date.now() + MOMENTS_MS;
+  for (const seconds of MOMENTS) {
+    if (Date.now() > end) break;
+    await page.evaluate(showMoment, seconds);
+    const png = (await page.screenshot({ fullPage: true, clip: { x: 0, y: top, width, height: bottom - top } })).toString('base64');
+    (await page.evaluate(contrastOn, { png, top, texts })).forEach((ratio, i) => (worst[i] = Math.min(worst[i], ratio)));
+  }
+  return texts.flatMap((t, i) => (worst[i] < t.need ? [`low contrast ${worst[i].toFixed(1)}:1 at some moments of the moving background: "${t.text}" in ${t.name}`] : []));
 }
 
 /** Fonts and pictures are there, or the waiting time is over. */

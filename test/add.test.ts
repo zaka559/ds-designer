@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { filesIn } from '../src/design.js';
+import { addEffect } from '../src/effects.js';
 import { addFont } from '../src/fonts.js';
 import { addIcons } from '../src/icons.js';
 import { designFolder } from './helpers.js';
@@ -101,4 +102,17 @@ test('icon: one set for a design, and unknown sets and too many icons are refuse
   await assert.rejects(addIcons(dir, 'tabler', ['menu'], iconify()), /has icons of "lucide"/);
   await assert.rejects(addIcons(dir, 'own', ['menu'], iconify()), /Unknown icon set/);
   await assert.rejects(addIcons(dir, 'lucide', Array(61).fill('menu'), iconify()), /At most 60/);
+});
+
+test('effect: the helper is saved once, and a changed one is not replaced', (t) => {
+  const dir = designFolder(t, {}), file = path.join(dir, 'effects/play.js');
+  assert.deepEqual(addEffect(dir).files, ['effects/play.js']);
+  const text = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(file, text.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'));
+  const again = addEffect(dir);
+  assert.deepEqual(again.files, []);
+  assert.match(again.use[0], /import \{ play \} from '\.\/play\.js'/);
+  fs.writeFileSync(file, 'own');
+  assert.throws(() => addEffect(dir), /was not changed/);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'own');
 });
