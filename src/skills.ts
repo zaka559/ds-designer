@@ -38,6 +38,16 @@ export const BRIEFS: Record<string, string> = {
 - Entering and leaving: ease-out, cubic-bezier(0.23, 1, 0.32, 1). Never ease-in. Press 100-160ms, dropdown 150-250ms, dialog 200-500ms, the rest under 300ms.
 - Pressable elements react: scale(0.97). Reduced motion: keep opacity, drop movement.`,
 
+  'design-motion-principles': `Motion of the page itself.
+- One planned moment for a page, not an entrance for everything. Text and navigation are there at once.
+- Avoid what looks generated: one fade-in for all sections, pulsing dots, hover zoom on every card, bounce on menus.
+- CSS recipes: its file references/motion-cookbook.md.`,
+
+  'shader-glsl': `Recipes for noise, liquid, color palettes and clean shapes: \`ds-designer guide shader-glsl/references/glsl-cookbook.md\`
+- Its u_time is t, its u_resolution is size, and vUv is gl_FragCoord.xy / size. The first line of the shader and these uniforms come from the helper.
+- Leave out its three.js, its addresses on the internet and its image transitions: they do not work here.
+- Its "warped" gives noisy grain as it is written. For calm liquid, use 0.7 instead of 4.0 and 3 octaves in fbm instead of 6. That is also much faster.`,
+
   'mobile-native': `It must feel like an app and not like a website in a browser.
 - viewport line with viewport-fit=cover; pad bars and sheets with env(safe-area-inset-*). Never forbid zoom.
 - App screens: 100dvh. First screens of a landing page: 100svh. Never 100vh.

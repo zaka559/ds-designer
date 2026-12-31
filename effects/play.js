@@ -22,10 +22,11 @@ export function play(canvas, picture, { still = 8, speed = 1, panel } = {}) {
   function start() {
     gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
     if (!gl) return canvas.remove();
+    gl.getExtension('OES_standard_derivatives'); // for fwidth
     const program = gl.createProgram();
     for (const [type, code] of [
       [gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'],
-      [gl.FRAGMENT_SHADER, `precision highp float; uniform vec2 size; uniform float t; uniform vec4 panel; uniform float corner;\n${picture}`],
+      [gl.FRAGMENT_SHADER, `#extension GL_OES_standard_derivatives : enable\nprecision highp float; uniform vec2 size; uniform float t; uniform vec4 panel; uniform float corner;\n${picture}`],
     ]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, code);

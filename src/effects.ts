@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Added } from './icons.js';
 import { ToolError } from './output.js';
-import { PACKAGE } from './skills.js';
+import { BRIEFS, PACKAGE } from './skills.js';
 
 const FILE = 'effects/play.js';
 
@@ -26,7 +26,9 @@ Rules:
 - Glass over the picture: give the text box as { panel: element } and write the scene as a function vec3 scene(vec2 p). Inside the panel, call it with a point that is bent near the edge, a little different for red, green and blue. The words stay real HTML.
 - Clamp what goes into exp, pow and sqrt. A number out of range gives black spots, on some graphics cards only.
 - Loops: at most 60 steps for each pixel.
-- An original picture. A site that the person names shows the mood, not something to copy.`;
+- An original picture. A site that the person names shows the mood, not something to copy.
+
+${BRIEFS['shader-glsl']}`;
 
 export function addEffect(dir: string): Added {
   const text = fs.readFileSync(path.join(PACKAGE, FILE), 'utf8'), target = path.join(dir, FILE);

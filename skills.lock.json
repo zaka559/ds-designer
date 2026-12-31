@@ -30,6 +30,25 @@
       "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
       "license": "MIT",
       "treeHash": "ae96d7cd9ff0db2ed2bf6e4ab8885e00ef24db9b3181e27cbb4927050ac37880"
+    },
+    "design-motion-principles": {
+      "repo": "kylezantos/design-motion-principles",
+      "commit": "4a9ca879f24a361f4dca4174fe2da0f67b5ddee3",
+      "license": "MIT",
+      "without": [
+        "workflows/audit.md",
+        "references/audit-checklist.md",
+        "references/output-format.md",
+        "references/demo-shell.html",
+        "references/report-template.html"
+      ],
+      "treeHash": "280f3249a0adc791e42880262232ad961c73f096ab86ec9345ef1a71e086afea"
+    },
+    "shader-glsl": {
+      "repo": "iart-ai/webgl-animation-skills",
+      "commit": "e4430a8537dbc7427941ba717a6af4b5e9ca8d32",
+      "license": "MIT",
+      "treeHash": "5879c818542c5022c3109e79aebbdd43c9a474a3feae7e1e495c6812252a1145"
     }
   }
 }

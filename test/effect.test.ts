@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test, { after, before, type TestContext } from 'node:test';
 import type { Browser, Page } from 'playwright';
 import { addEffect } from '../src/effects.js';
+import { readSkill } from '../src/skills.js';
 import { startServer } from '../src/server.js';
 import { visitAll } from '../src/visit.js';
 import { designFolder, html, openBrowser } from './helpers.js';
@@ -74,4 +75,20 @@ test('effect: a mistake in the shader is a problem of the page', async (t) => {
   const [r] = await visitAll(browser, [{ url: await serve(t, body().replace('void main', 'void mian')), width: 390, height: 844, phone: true, pictures: 'screen', motion: false }]);
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /^script error: The shader has a mistake/);
+});
+
+test('effect: the recipes of the shader skill work with the helper', async (t) => {
+  if (!browser) return t.skip('no browser');
+  assert.match(addEffect(designFolder(t, {})).use[0], /guide shader-glsl\/references\/glsl-cookbook\.md/);
+  const recipes = readSkill('shader-glsl/references/glsl-cookbook.md').split('## Image transition shaders')[0];
+  const code = [...recipes.matchAll(/```glsl\r?\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n');
+  assert.match(code, /float warped/);
+  const shader = `${code}\nvoid main() { vec2 p = (gl_FragCoord.xy - .5 * size) / size.y; float n = warped(p, t) + gradNoise(p * 4.) + valueNoise(p); gl_FragColor = vec4(palette(n, vec3(.5), vec3(.5), vec3(1.), vec3(0., .33, .67)) * fill(sdHexagon(p, .4)) + .2, 1.); }`;
+  const page = await open(t, await serve(t, body().replace(`'${SHADER}'`, () => JSON.stringify(shader))));
+  const errors: string[] = [];
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.reload();
+  await page.waitForTimeout(600);
+  assert.deepEqual(errors, []);
+  assert.equal(await page.locator('canvas').count(), 1);
 });

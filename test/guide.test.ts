@@ -7,13 +7,14 @@ import { SKILL } from '../src/setup.js';
 import { BRIEFS, PACKAGE, readSkill, skillHash } from '../src/skills.js';
 
 test('guide: short, and fits the task', () => {
-  assert.ok(guide().length <= 6000, `${guide().length}`);
-  assert.ok(guide({ phone: true }).length <= 7000, `${guide({ phone: true }).length}`);
+  assert.ok(guide().length <= 6300, `${guide().length}`);
+  assert.ok(guide({ phone: true }).length <= 7100, `${guide({ phone: true }).length}`);
   assert.doesNotMatch(guide(), /### mobile-native/);
   assert.match(guide({ phone: true }), /### mobile-native/);
   assert.match(guide(), /design-states/);
   for (const text of [guide(), guide({ phone: true }), guide({ rough: true })]) assert.match(text, /always in `design\/<name>\/` in the project folder/);
-  assert.doesNotMatch(guide({ rough: true }), /design-states|emil-design-eng/);
+  assert.doesNotMatch(guide({ rough: true }), /design-states|emil-design-eng|design-motion-principles/);
+  assert.doesNotMatch(guide(), /shader-glsl/);
   assert.match(guide({ rough: true }), /"rough": true/);
   for (const text of [guide(), guide({ phone: true }), guide({ rough: true }), SKILL]) assert.doesNotMatch(text, /penpot|ds-factory|critic|undefined/i);
 });

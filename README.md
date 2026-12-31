@@ -18,7 +18,7 @@ AI agents design websites, web apps and mobile apps as real HTML pages. You watc
 You need [Node.js](https://nodejs.org) 24 or newer, and Edge, Chrome or Playwright's Chromium.
 
 ```sh
-npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.4.0.tgz
+npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.5.0.tgz
 ds-designer setup
 ds-designer info
 ```
@@ -199,7 +199,7 @@ ds-designer guide better-layout
 | `guide` | The instructions, with short versions of the design skills |
 | `--phone` | Adds advice for mobile apps |
 | `--rough` | For quick first ideas |
-| `guide <skill>` | The full text of a skill: `ui-research`, `frontend-design`, `better-layout`, `emil-design-eng`, `mobile-native` |
+| `guide <skill>` | The full text of a skill: `ui-research`, `frontend-design`, `better-layout`, `emil-design-eng`, `design-motion-principles`, `shader-glsl`, `mobile-native` |
 | `guide <skill>/<file>` | One more file of a skill, for example `emil-design-eng/RECIPES.md` |
 
 ### setup
