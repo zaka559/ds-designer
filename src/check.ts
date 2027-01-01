@@ -1,14 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launchBrowser } from './browser.js';
-import { filesIn, readDesign, SIZES, type Design, type Page, type Size } from './design.js';
+import { decode, filesIn, readDesign, SIZES, type Design, type Page, type Size } from './design.js';
+import type { Artwork } from './measure.js';
 import { ToolError, type Answer } from './output.js';
 import { startServer } from './server.js';
 import { visitAll, type Link, type Visit, type VisitResult } from './visit.js';
 
 export interface Finding { page?: string; size?: Size | '360'; state?: string; text: string }
 export interface Picture { page: string; size: Size; state?: string; part?: number; path: string }
-export interface CheckResult { ok: boolean; problems: Finding[]; hints: Finding[]; pictures: Picture[] }
+/** A place for a photo that is still missing, with its largest size on the page. */
+export interface Missing extends Artwork { page: string }
+export interface CheckResult { ok: boolean; problems: Finding[]; hints: Finding[]; missing: Missing[]; pictures: Picture[] }
 
 export interface CheckOptions {
   /** Only these pages. */
@@ -48,6 +51,7 @@ export async function checkDesign(folder: string, opts: CheckOptions = {}): Prom
 
   const save = opts.pictures || opts.parts ? { full: opts.pictures, parts: opts.parts } : { parts: ownFolder(design.folder) };
   const pictures: Picture[] = [];
+  const missing: Missing[] = [];
   if (existing.length) {
     // Before the server, so that a computer without a browser gets this message at once.
     const chosen = opts.visit ? undefined : await launchBrowser();
@@ -59,6 +63,7 @@ export async function checkDesign(folder: string, opts: CheckOptions = {}): Prom
         const names = pictureNames(design);
         for (const page of existing) {
           const own = visits.map((visit, i) => ({ visit, result: results[i] })).filter((v) => v.visit.page === page);
+          missing.push(...missingOn(page, own.map((v) => v.result)));
           judge(design, page, own, states.get(page) ?? [], styles, problems, hints);
           for (const { visit, result } of own) pictures.push(...writePictures(save, names.get(page)!, visit, result));
         }
@@ -69,7 +74,13 @@ export async function checkDesign(folder: string, opts: CheckOptions = {}): Prom
       await chosen?.browser.close();
     }
   }
-  return { ok: problems.length === 0, problems, hints, pictures };
+  return { ok: problems.length === 0, problems, hints, missing, pictures };
+}
+
+function missingOn(page: Page, results: VisitResult[]): Missing[] {
+  const largest = new Map<string, Missing>();
+  for (const place of results.flatMap((r) => r.artwork)) if (place.width > (largest.get(place.name)?.width ?? -1)) largest.set(place.name, { page: page.file, ...place });
+  return [...largest.values()];
 }
 
 function choosePages(design: Design, wanted: string[]): Page[] {
@@ -129,8 +140,10 @@ function judge(design: Design, page: Page, own: Array<{ visit: Planned; result: 
   for (const { visit, result } of own) for (const text of result.errors) problem(visit, text);
   if (page.rough) return;
 
-  const hint = add(hints);
-  own.flatMap(({ visit, result }) => result.hints.map((text) => ({ visit, text }))).slice(0, MAX_HINTS).forEach(({ visit, text }) => hint(visit, text));
+  const found: Finding[] = [];
+  const hint = add(found);
+  for (const { visit, result } of own) for (const text of result.hints) hint(visit, text);
+  hints.push(...chooseHints(found));
 
   const finished = own.filter(({ result }) => !result.errors.includes('the page did not finish loading'));
   if (styles && finished.length && !finished.some(({ result }) => result.loaded.includes(styles))) problem(undefined, `does not load ${styles}`);
@@ -153,11 +166,25 @@ function judge(design: Design, page: Page, own: Array<{ visit: Planned; result: 
   }
 }
 
+/** At most 12, with room for each size and kind. The last one says what is left out. */
+function chooseHints(all: Finding[]): Finding[] {
+  const kind = (hint: Finding): string => hint.text.split(/[\d":,]/)[0].trim();
+  const count = (counts: Map<string, number>, key: string): number => counts.set(key, (counts.get(key) ?? 0) + 1).get(key)!;
+  const groups = new Map<string, number>(), left = new Map<string, number>();
+  const inTurn = all.map((hint) => ({ hint, turn: count(groups, `${hint.size} ${kind(hint)}`) })).sort((a, b) => a.turn - b.turn);
+  const kept = new Set(inTurn.slice(0, MAX_HINTS).map(({ hint }) => hint));
+  const rest = all.filter((h) => !kept.has(h));
+  if (!rest.length) return all;
+  for (const hint of rest) count(left, kind(hint));
+  return [...all.filter((h) => kept.has(h)), { page: all[0].page, text: `${rest.length} more hints are left out: ${[...left].map(([name, n]) => `${n} x ${name}`).join(', ')}` }];
+}
+
 export function linkProblem(link: Link, at: { page: string; anchors: string[]; states: string[]; planned: Set<string>; exists(rel: string): boolean }): string | undefined {
   if (link.leaves) return undefined;
   const name = `the link "${link.text || link.href}"`;
   const href = link.href.trim();
   if (href === '' || href === '#' || /^javascript:/i.test(href)) return `${name} has no target`;
+  if (/^(mailto|tel):/i.test(href)) return undefined; // opens the mail or phone app
   const base = new URL(at.page.split('/').map(encodeURIComponent).join('/'), 'http://design.invalid/');
   if (!URL.canParse(href, base.href)) return `${name} has an address that is not valid: ${href}`;
   const url = new URL(href, base);
@@ -167,14 +194,6 @@ export function linkProblem(link: Link, at: { page: string; anchors: string[]; s
   const file = decode(url.pathname.slice(1));
   if (at.planned.has(file) || (file !== '' && !/(\.html|\/)$/i.test(file) && path.extname(file) && at.exists(file))) return undefined;
   return `${name} leads to ${file || '/'}, which is not a page of this design`;
-}
-
-function decode(text: string): string {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text;
-  }
 }
 
 /** One name for each page, the same in every run. Windows does not tell capital letters apart. */
@@ -225,6 +244,7 @@ export function checkAnswer(result: CheckResult): Answer {
   const text = [
     ...(result.ok ? ['Nothing to correct.'] : ['Must be corrected:', ...result.problems.map(line)]),
     ...(result.hints.length ? ['', 'Hints, they can be wrong:', ...result.hints.map(line)] : []),
+    ...(result.missing.length ? ['', 'Photos that are still missing. This is no mistake:', ...result.missing.map((m) => `- ${m.page}: ${m.name}${m.text ? `, "${m.text}"` : ''}, ${m.width} x ${m.height} px`)] : []),
     ...(result.pictures.length ? ['', 'Pictures:', ...result.pictures.map((p) => p.path)] : []),
   ].join('\n');
   return { json: { ...result }, text, code: result.ok ? 0 : 1 };

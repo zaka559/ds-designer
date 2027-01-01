@@ -33,6 +33,11 @@ test('server: files have the right type and are not cached', async (t) => {
   assert.equal((await request(address, '/T1/tokens.css', { method: 'HEAD' })).body, '');
 });
 
+test('server: the live script stands before the last </body>, also after letters that change their length', async (t) => {
+  const { address } = await serve(t, { 'home.html': html('<p>İİİİ</p>').replace('</body>', '</BODY>') });
+  assert.match((await request(address, '/home.html')).body, /<p>İİİİ<\/p><script src="\/_ds\/live\.js" data-version="[^"]*"><\/script><\/BODY><\/html>$/);
+});
+
 test('server: refuses other hosts, methods, paths outside, hidden files and links', async (t) => {
   const { address, folder } = await serve(t, { 'home.html': html(''), 'design.json': '{"version":1}', 'notes.md': 'x', '.check/a.png': 'x' });
   fs.writeFileSync(path.join(folder, '..', 'secret.html'), 'secret');

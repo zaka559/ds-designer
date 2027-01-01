@@ -34,6 +34,15 @@ export interface Design {
 export const isInside = (rel: string): boolean =>
   rel.split('/').every((part) => part !== '' && !part.startsWith('.') && !/[\\:\0]/.test(part));
 
+/** A wrong "%" stays as it is. */
+export function decode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 export function readDesign(folder: string): Design {
   let root: string;
   try {

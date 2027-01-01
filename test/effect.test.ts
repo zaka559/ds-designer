@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { after, before, type TestContext } from 'node:test';
 import type { Browser, Page } from 'playwright';
-import { addEffect } from '../src/effects.js';
+import { addHelper } from '../src/effects.js';
 import { readSkill } from '../src/skills.js';
 import { startServer } from '../src/server.js';
 import { visitAll } from '../src/visit.js';
@@ -18,7 +18,7 @@ const body = (more = '') => `<style>*{margin:0} body{font:16px/1.5 sans-serif;co
 
 async function serve(t: TestContext, text: string): Promise<string> {
   const folder = designFolder(t, { 'a.html': html(text) });
-  addEffect(folder);
+  addHelper(folder, 'effect');
   const server = await startServer(folder, { reload: false });
   t.after(() => server.close());
   return `${server.address}a.html`;
@@ -79,7 +79,7 @@ test('effect: a mistake in the shader is a problem of the page', async (t) => {
 
 test('effect: the recipes of the shader skill work with the helper', async (t) => {
   if (!browser) return t.skip('no browser');
-  assert.match(addEffect(designFolder(t, {})).use[0], /guide shader-glsl\/references\/glsl-cookbook\.md/);
+  assert.match(addHelper(designFolder(t, {}), 'effect').use[0], /guide shader-glsl\/references\/glsl-cookbook\.md/);
   const recipes = readSkill('shader-glsl/references/glsl-cookbook.md').split('## Image transition shaders')[0];
   const code = [...recipes.matchAll(/```glsl\r?\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n');
   assert.match(code, /float warped/);

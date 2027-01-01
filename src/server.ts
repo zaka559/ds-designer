@@ -212,8 +212,8 @@ function plannedPage(root: string, rel: string): { title: string } | undefined {
 
 function withLiveScript(html: string, version: string): string {
   const tag = `<script src="/_ds/live.js" data-version="${version}"></script>`;
-  const at = html.toLowerCase().lastIndexOf('</body>');
-  return at < 0 ? html + tag : html.slice(0, at) + tag + html.slice(at);
+  const at = [...html.matchAll(/<\/body>/gi)].at(-1)?.index;
+  return at === undefined ? html + tag : html.slice(0, at) + tag + html.slice(at);
 }
 
 /** With parts of a file, because phones play a video only that way. */

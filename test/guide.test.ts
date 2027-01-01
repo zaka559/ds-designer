@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { filesIn } from '../src/design.js';
 import { guide } from '../src/guide.js';
 import { SKILL } from '../src/setup.js';
 import { BRIEFS, PACKAGE, readSkill, skillHash } from '../src/skills.js';
 
 test('guide: short, and fits the task', () => {
-  assert.ok(guide().length <= 6300, `${guide().length}`);
-  assert.ok(guide({ phone: true }).length <= 7100, `${guide({ phone: true }).length}`);
+  assert.ok(guide().length <= 6600, `${guide().length}`);
+  assert.ok(guide({ phone: true }).length <= 7400, `${guide({ phone: true }).length}`);
   assert.doesNotMatch(guide(), /### mobile-native/);
   assert.match(guide({ phone: true }), /### mobile-native/);
   assert.match(guide(), /design-states/);
@@ -21,11 +22,22 @@ test('guide: short, and fits the task', () => {
 
 test('skills: each one matches its fixed version and has a license', () => {
   const lock = JSON.parse(fs.readFileSync(path.join(PACKAGE, 'skills.lock.json'), 'utf8')).skills;
-  assert.deepEqual(Object.keys(lock).sort(), Object.keys(BRIEFS).sort());
+  const names = Object.keys(lock), own = ['illustrations'];
+  assert.deepEqual([...names, ...own].sort(), Object.keys(BRIEFS).sort());
   assert.deepEqual(fs.readdirSync(path.join(PACKAGE, 'skills')).sort(), Object.keys(BRIEFS).sort());
-  for (const name of Object.keys(BRIEFS)) {
+  for (const name of names) {
     assert.equal(skillHash(name), lock[name].treeHash, name);
     assert.ok(fs.readdirSync(path.join(PACKAGE, 'skills', name)).some((f) => f.startsWith('LICENSE')), name);
+  }
+});
+
+test('skills: every file that a skill links to is there', () => {
+  for (const file of filesIn(path.join(PACKAGE, 'skills'), /\.md$/)) {
+    const skill = file.split('/')[0];
+    for (const [, link] of fs.readFileSync(path.join(PACKAGE, 'skills', file), 'utf8').matchAll(/(?:\]\(|`)((?:workflows|references|scripts)\/[\w./-]+\.\w+|[\w-]+\.md)(?:#[^)]*)?[)`]/g)) {
+      const places = [path.join(PACKAGE, 'skills', skill, link), path.join(PACKAGE, 'skills', path.dirname(file), link)];
+      assert.ok(places.some((p) => fs.existsSync(p)), `${file}: ${link}`);
+    }
   }
 });
 

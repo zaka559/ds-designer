@@ -4,14 +4,14 @@ import path from 'node:path';
 import test, { after, before, type TestContext } from 'node:test';
 import type { Browser } from 'playwright';
 import { checkAnswer, checkDesign, linkProblem, pictureNames, statesOf, type CheckResult } from '../src/check.js';
-import { filesIn, readDesign } from '../src/design.js';
+import { filesIn } from '../src/design.js';
 import { startServer } from '../src/server.js';
 import { visitAll, type Visit, type VisitResult } from '../src/visit.js';
 import { designFolder, html, openBrowser } from './helpers.js';
 
 // ---- Without a browser
 
-const FINE: VisitResult = { errors: [], hints: [], links: [], anchors: [], loaded: ['tokens.css'], screen: Buffer.from('s'), full: Buffer.from('f'), parts: [Buffer.from('1'), Buffer.from('2')] };
+const FINE: VisitResult = { errors: [], hints: [], links: [], anchors: [], artwork: [], loaded: ['tokens.css'], screen: Buffer.from('s'), full: Buffer.from('f'), parts: [Buffer.from('1'), Buffer.from('2')] };
 const fixed = (change: (visit: Visit) => Partial<VisitResult> = () => ({}), seen: Visit[] = []) => async (visits: Visit[]) => {
   seen.push(...visits);
   return visits.map((v) => ({ ...FINE, ...(v.pictures === 'none' && { screen: undefined, full: undefined }), ...(v.pictures !== 'full' && { full: undefined, parts: [] }), ...change(v) }));
@@ -22,9 +22,9 @@ const texts = (r: CheckResult) => r.problems.map((p) => `${p.page ?? ''}: ${p.te
 test('links: which ones are a problem', () => {
   const at = { page: 'T2/home.html', anchors: ['prices', 'über'], states: ['menu-open'], planned: new Set(['T1/home.html', 'T2/home.html', 'T3/set up.html']), exists: (rel: string) => ['T1/home.html', 'T1/old.html', 'T2/assets/a.png'].includes(rel) };
   const check = (href: string, leaves = false) => linkProblem({ text: 'X', href, leaves }, at);
-  for (const href of ['#prices', '#menu-open', '#top', '#%C3%BCber', 'home.html', 'home.html#prices', '../T1/home.html', '../T1/home.html?a=1#b', '../T3/set%20up.html', '../T3/set up.html', '/T1/home.html', 'assets/a.png']) assert.equal(check(href), undefined, href);
+  for (const href of ['#prices', '#menu-open', '#top', '#%C3%BCber', 'home.html', 'home.html#prices', '../T1/home.html', '../T1/home.html?a=1#b', '../T3/set%20up.html', '../T3/set up.html', '/T1/home.html', 'assets/a.png', 'mailto:a@b.c', 'tel:+1', 'TEL:1']) assert.equal(check(href), undefined, href);
   for (const href of ['', '#', ' # ', 'javascript:void(0)']) assert.match(check(href)!, /has no target/, href);
-  for (const href of ['https://x.com', '//x.com/a', 'mailto:a@b.c', 'tel:1']) assert.match(check(href)!, /another site/, href);
+  for (const href of ['https://x.com', '//x.com/a']) assert.match(check(href)!, /another site/, href);
   for (const href of ['#missing', 'about.html', '../../plan.md', '../T1/old.html', '/', '../T1/', '../T1/Home.html', 'http://[']) assert.ok(check(href), href);
   assert.equal(check('https://x.com', true), undefined);
   assert.equal(check('#', true), undefined);
@@ -86,9 +86,21 @@ test('check: a state that looks the same is a problem, and the same mistake is l
 test('check: at most 12 hints for a page, and they are not problems', async (t) => {
   const folder = designFolder(t, { 'home.html': html(''), 'tokens.css': '' });
   const result = await checkDesign(folder, { visit: fixed((v) => ({ hints: Array.from({ length: 20 }, (_, i) => `${v.width} ${i}`) })) });
-  assert.equal(result.hints.length, 12);
+  assert.equal(result.hints.length, 13);
+  assert.match(result.hints[12].text, /^48 more hints are left out: /);
   assert.equal(result.ok, true);
   assert.equal(checkAnswer(result).code, 0);
+});
+
+test('check: many hints of one kind do not hide the others', async (t) => {
+  const folder = designFolder(t, { 'home.html': html(''), 'tokens.css': '' });
+  const weak = Array.from({ length: 14 }, (_, i) => `low contrast 1.9:1: "Text ${i}" in p`);
+  const hintsOf = async (phone: string[]) => (await checkDesign(folder, { visit: fixed((v) => ({ hints: v.pictures !== 'full' ? [] : v.phone ? phone : weak })) })).hints;
+  const hints = await hintsOf([...weak, 'small to touch, 20 x 20 px: button']);
+  assert.ok(hints.some((h) => h.size === 'phone' && h.text.startsWith('small to touch')));
+  assert.deepEqual(hints.at(-1), { page: 'home.html', text: '3 more hints are left out: 3 x low contrast' });
+  // The same ones in both sizes count once.
+  assert.equal((await checkDesign(folder, { visit: fixed(() => ({ hints: weak.slice(0, 12) })) })).hints.length, 12);
 });
 
 test('check: pictures go to .check, or only to the named folders', async (t) => {
@@ -215,6 +227,39 @@ test('page: content that appears while scrolling is in the picture', async (t) =
   const r = await visit(t, `${GOOD}<p>x</p><div style="height:2500px"></div><div id="late" style="height:200px;background:#000;opacity:0"></div><script>new IntersectionObserver(([e]) => { if (e.isIntersecting) e.target.style.opacity = 1 }).observe(document.getElementById('late'))</script>`);
   if (!r) return;
   assert.deepEqual(await pixel(r.full!, 100, pngSize(r.full!)[1] - 100), [0, 0, 0]);
+});
+
+const ROWS = (height: number) => `<div style="height:${height}px"></div><div style="height:100px;background:#000"></div>`;
+const SHELL = '<style>body{display:flex;flex-direction:column;height:100dvh} main{flex:1;min-height:0;overflow-y:auto}</style>';
+
+test('page: an app screen that scrolls in a box is completely in the picture', async (t) => {
+  const r = await visit(t, `${GOOD}${SHELL}<header style="height:60px">Top</header><main>${ROWS(3000)}</main><nav style="height:80px;background:#f00"></nav>`, PHONE);
+  if (!r) return;
+  assert.deepEqual(pngSize(r.full!), [390, 60 + 3100 + 80]);
+  assert.deepEqual(await pixel(r.full!, 100, 60 + 3050), [0, 0, 0]);
+  assert.deepEqual(await pixel(r.full!, 100, 60 + 3100 + 40), [255, 0, 0]);
+  assert.deepEqual(pngSize(r.screen!), [390, 844]);
+  assert.deepEqual(r.hints, []);
+});
+
+test('page: a box that cannot be shown completely is named', async (t) => {
+  const box = await visit(t, `${GOOD}<div class="log" style="height:200px;overflow-y:auto">${ROWS(900)}</div>`, PHONE);
+  if (!box) return;
+  assert.deepEqual(pngSize(box.full!), [390, 844]);
+  assert.deepEqual(box.hints, ['not fully in the picture: .log scrolls inside of the page and hides 800 px']);
+  // The parts of a long page keep their height.
+  const long = (await visit(t, `${GOOD}<div style="height:100vh"></div><div id="side" style="height:100vh;overflow-y:auto">${ROWS(2000)}</div>`, PHONE))!;
+  assert.deepEqual(pngSize(long.full!), [390, 1688]);
+  assert.match(long.hints.join(), /^not fully in the picture: #side .* hides 1256 px$/);
+  const list = (await visit(t, `${GOOD}${SHELL}<main>${ROWS(30_000)}</main>`, PHONE))!;
+  assert.equal(pngSize(list.full!)[1], 20_000);
+  assert.match(list.hints.join(), /^not fully in the picture: main .* hides 10100 px$/);
+});
+
+test('page: a file name with a wrong % is reported as missing', async (t) => {
+  const r = await visit(t, `${GOOD}<p>x</p><img src="50%.png" alt="">`);
+  if (!r) return;
+  assert.match(r.errors.join(), /^50%\.png could not be loaded: it is missing/);
 });
 
 test('page: an endless script ends with a finding', { timeout: 30_000 }, async (t) => {

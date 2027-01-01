@@ -53,8 +53,9 @@ export async function addFont(dir: string, family: string, extras: string[], get
 
   const weights = (slanted: boolean): string[] =>
     range ? [`${Number(range[1])}..${Number(range[2])}`] : [...new Set(styles.filter((s) => s.italic === slanted).map((s) => s.weight))].sort((a, b) => a - b).map(String);
-  const upright = weights(false);
-  const axis = italic && hasItalic ? `ital,wght@${[...upright.map((w) => `0,${w}`), ...weights(true).map((w) => `1,${w}`)].join(';')}` : `wght@${upright.join(';')}`;
+  const onlyItalic = hasItalic && styles.every((s) => s.italic);
+  const upright = onlyItalic ? [] : weights(false);
+  const axis = (italic && hasItalic) || onlyItalic ? `ital,wght@${[...upright.map((w) => `0,${w}`), ...weights(true).map((w) => `1,${w}`)].join(';')}` : `wght@${upright.join(';')}`;
   const css = await (await need(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replaceAll('%20', '+')}:${axis}&display=swap`)).text();
 
   // Chinese, Japanese and Korean fonts come in many numbered pieces instead of one with a name.
@@ -87,7 +88,7 @@ export async function addFont(dir: string, family: string, extras: string[], get
   fs.writeFileSync(sheet, `${[...new Set([...before, ...blocks.filter(Boolean)])].join('\n')}\n`);
   return {
     files: [`assets/fonts/${slug}.css`, `assets/fonts/${slug}/${about.license}`, ...[...files.keys()].sort().map((f) => `assets/fonts/${f}`)],
-    use: [`@import url("assets/fonts/${slug}.css");`, `font-family: "${name}";`, `font-weight: ${range ? `${Number(range[1])} to ${Number(range[2])}` : upright.join(', ')};`],
+    use: [`@import url("assets/fonts/${slug}.css");`, `font-family: "${name}";`, `font-weight: ${range ? `${Number(range[1])} to ${Number(range[2])}` : weights(onlyItalic).join(', ')};`, ...(onlyItalic ? ['font-style: italic;'] : [])],
     missing,
   };
 }

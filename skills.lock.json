@@ -42,13 +42,19 @@
         "references/demo-shell.html",
         "references/report-template.html"
       ],
-      "treeHash": "280f3249a0adc791e42880262232ad961c73f096ab86ec9345ef1a71e086afea"
+      "changed": [
+        "SKILL.md"
+      ],
+      "treeHash": "4aa6b9e5011dd6b230aeae48ef6bcd1514fad8010b15b81163a6d0c3c57788de"
     },
     "shader-glsl": {
       "repo": "iart-ai/webgl-animation-skills",
       "commit": "e4430a8537dbc7427941ba717a6af4b5e9ca8d32",
       "license": "MIT",
-      "treeHash": "5879c818542c5022c3109e79aebbdd43c9a474a3feae7e1e495c6812252a1145"
+      "changed": [
+        "SKILL.md"
+      ],
+      "treeHash": "e601f926e9ac890df342daf9091d29d28bc0e809948dc77c9fd49b893e1e04a0"
     }
   }
 }

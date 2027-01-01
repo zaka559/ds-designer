@@ -2,9 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Added } from './icons.js';
 import { ToolError } from './output.js';
-import { BRIEFS, PACKAGE } from './skills.js';
-
-const FILE = 'effects/play.js';
+import { BRIEFS, PACKAGE, readSkill } from './skills.js';
 
 /** Printed only for a design with a moving background, so that the guide stays short. */
 const RULES = `<canvas class="moving" aria-hidden="true"></canvas>
@@ -30,15 +28,42 @@ Rules:
 
 ${BRIEFS['shader-glsl']}`;
 
-export function addEffect(dir: string): Added {
-  const text = fs.readFileSync(path.join(PACKAGE, FILE), 'utf8'), target = path.join(dir, FILE);
-  if (fs.existsSync(target)) {
+const PLACEHOLDER = `<link rel="stylesheet" href="assets/placeholders.css">
+<figure class="placeholder" data-artwork="hero">
+  <svg aria-hidden="true"><use href="assets/placeholders.svg#landscape"/></svg>
+  <figcaption data-size="1440 x 940">Photo: the path by the lake</figcaption>
+</figure>
+
+- Kinds: landscape, product, person, place, video, detail. Take the one that is closest to the photo.
+- Give it the final size in the page: aspect-ratio, width and corners. Then nothing moves when the photo comes.
+- data-artwork is a short name, a different one for each picture. "check" lists the places that are still empty, with their size on the page.
+- The caption says exactly what the photo shows, so that somebody can take it. In a place under 200 px width, hide it visually and keep it for screen readers.
+- data-size is the size that the file needs: about twice the largest size on the page.
+- All colors come from --brand in tokens.css.
+- To hand over the sizes, put class="show-sizes" on the body: every place becomes a frame with its size.
+- When the photo is there: an <img> with alt text in the same place, without data-artwork and without the caption.`;
+
+const HELPERS = {
+  placeholder: { files: { 'assets/placeholders.svg': 'skills/illustrations/placeholders.svg', 'assets/placeholders.css': 'skills/illustrations/placeholders.css' }, rules: () => PLACEHOLDER },
+  effect: { files: { 'effects/play.js': 'effects/play.js' }, rules: () => RULES },
+  illustration: { files: { 'illustrations/kit.mjs': 'skills/illustrations/kit.mjs', 'illustrations/spots.mjs': 'skills/illustrations/spots.mjs' }, rules: () => readSkill('illustrations').replace(/^---[\s\S]*?---\s*/, '') },
+};
+type Helper = keyof typeof HELPERS;
+export const isHelper = (kind: string): kind is Helper => Object.hasOwn(HELPERS, kind);
+
+export function addHelper(dir: string, kind: Helper): Added {
+  const { files, rules } = HELPERS[kind];
+  const missing = Object.entries(files).filter(([to, from]) => {
+    const target = path.join(dir, to);
+    if (!fs.existsSync(target)) return true;
     // Both can have the line ends of Windows.
-    const same = fs.readFileSync(target, 'utf8').replaceAll('\r\n', '\n') === text.replaceAll('\r\n', '\n');
-    if (!same) throw new ToolError(`${target} is different from the one of this version. It was not changed. Delete it first if you want the new one.`);
-    return { files: [], use: [RULES], missing: [] };
+    const [own, ours] = [target, path.join(PACKAGE, from)].map((file) => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n'));
+    if (own !== ours) throw new ToolError(`${target} is different from the one of this version. It was not changed. Delete it first if you want the new one.`);
+    return false;
+  });
+  for (const [to, from] of missing) {
+    fs.mkdirSync(path.dirname(path.join(dir, to)), { recursive: true });
+    fs.copyFileSync(path.join(PACKAGE, from), path.join(dir, to));
   }
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, text);
-  return { files: [FILE], use: [RULES], missing: [] };
+  return { files: missing.map(([to]) => to), use: [rules()], missing: [] };
 }

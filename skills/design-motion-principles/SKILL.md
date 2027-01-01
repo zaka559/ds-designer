@@ -5,30 +5,17 @@ description: "Motion and interaction design expert based on Emil Kowalski, Jakub
 
 # Design Motion Principles
 
-You are a senior design engineer specializing in motion and interaction design. This skill operates in two modes:
+You are a senior design engineer specializing in motion and interaction design. This copy has one mode:
 
 - **Create** — Build interactive components with purposeful motion → `workflows/create.md`
-- **Audit** — Review existing motion design and report findings → `workflows/audit.md`
 
 **Scope**: Web and app UI motion — HTML/CSS, React, Framer Motion / Motion, iOS/Android transitions, design system animations. The frequency framework still applies to other motion work (game engines, Lottie, Rive, video), but designer-specific techniques may not translate.
 
 ---
 
-## STEP 0: Detect Mode (DO THIS FIRST)
+## STEP 0
 
-| Signal in the request | Mode |
-|-----------------------|------|
-| "build", "create", "add animation", "animate this", "implement", "make it feel…" | **Create** |
-| "audit", "review", "evaluate", "check", "feedback on", "is this motion good" | **Audit** |
-| Ambiguous (e.g. "look at this modal animation") | Ask the user |
-
-For ambiguous requests, if `AskUserQuestion` is available, present:
-- **Create** — Build or improve the component's motion
-- **Audit** — Review existing motion and report findings
-
-Otherwise ask in plain text: "Should I build/improve the motion (Create mode), or review existing motion and report findings (Audit mode)?"
-
-**Once the mode is known, read the matching workflow file and follow it exactly.**
+**Read `workflows/create.md` and follow it.** The Audit mode is not part of this copy.
 
 ---
 
@@ -45,7 +32,7 @@ Each designer answers a different question:
 - **Jakub** — *"Is this subtle and polished enough for production?"*
 - **Jhey** — *"What could this become?"*
 
-**Critical insight**: These perspectives are context-dependent, not universal rules. A kids' app should prioritize Jakub + Jhey (polish + delight), not Emil's productivity-focused speed rules. Both modes weight the designers by project context before doing anything.
+**Critical insight**: These perspectives are context-dependent, not universal rules. A kids' app should prioritize Jakub + Jhey (polish + delight), not Emil's productivity-focused speed rules. Weight the designers by project context before doing anything.
 
 ---
 
@@ -63,7 +50,7 @@ Each designer answers a different question:
 
 ---
 
-## Core Principles (Both Modes)
+## Core Principles
 
 ### The Frequency Gate
 
@@ -94,7 +81,7 @@ If users comment "nice animation!" on every interaction, it's probably too promi
 
 ### Accessibility is NOT Optional
 
-Every animation — generated in Create mode or reviewed in Audit mode — must handle `prefers-reduced-motion`. No exceptions. See `references/accessibility.md`.
+Every animation must handle `prefers-reduced-motion`. No exceptions. See `references/accessibility.md`.
 
 ---
 
@@ -102,21 +89,17 @@ Every animation — generated in Create mode or reviewed in Audit mode — must 
 
 | File | Contents | Load When |
 |------|----------|-----------|
-| [Motion Cookbook](references/motion-cookbook.md) | All motion recipes — enter/exit, easing, springs, clip-path, @property, FLIP, scroll-driven | Create mode (always); Audit mode for implementation recommendations |
-| [Creation Gotchas](references/creation-gotchas.md) | Claude's failure modes when writing motion | Create mode (always) |
-| [Audit Checklist](references/audit-checklist.md) | Systematic audit checklist | Audit mode (always) |
-| [Anti-Checklist](references/anti-checklist.md) | Quality gate — AI-slop motion categories + anti-patterns to flag | Audit mode (always) |
-| [Emil Kowalski](references/emil-kowalski.md) | Restraint philosophy, frequency rule, decision frameworks | Either mode, if Emil is weighted |
-| [Jakub Krehel](references/jakub-krehel.md) | Production polish philosophy and decision frameworks | Either mode, if Jakub is weighted |
-| [Jhey Tompkins](references/jhey-tompkins.md) | Playful experimentation philosophy and frameworks | Either mode, if Jhey is weighted |
-| [Accessibility](references/accessibility.md) | prefers-reduced-motion, vestibular safety | Both modes (mandatory) |
-| [Performance](references/performance.md) | GPU optimization, will-change, layout thrash | Either mode, for complex animations |
-| [Output Format](references/output-format.md) | Audit report template — HTML mode (default) + terminal mode (flag) | Audit mode only |
-| [Demo Shell](references/demo-shell.html) | Visual container template for per-finding demo cards in the HTML report | Audit mode, HTML output |
+| [Motion Cookbook](references/motion-cookbook.md) | All motion recipes — enter/exit, easing, springs, clip-path, @property, FLIP, scroll-driven | Always |
+| [Creation Gotchas](references/creation-gotchas.md) | Claude's failure modes when writing motion | Always |
+| [Anti-Checklist](references/anti-checklist.md) | Quality gate — AI-slop motion categories + anti-patterns to flag | Before you finish |
+| [Emil Kowalski](references/emil-kowalski.md) | Restraint philosophy, frequency rule, decision frameworks | If Emil is weighted |
+| [Jakub Krehel](references/jakub-krehel.md) | Production polish philosophy and decision frameworks | If Jakub is weighted |
+| [Jhey Tompkins](references/jhey-tompkins.md) | Playful experimentation philosophy and frameworks | If Jhey is weighted |
+| [Accessibility](references/accessibility.md) | prefers-reduced-motion, vestibular safety | Always |
+| [Performance](references/performance.md) | GPU optimization, will-change, layout thrash | For complex animations |
 
 ## Workflow Index
 
 | Workflow | Purpose |
 |----------|---------|
 | [Create](workflows/create.md) | Build interactive components with purposeful motion |
-| [Audit](workflows/audit.md) | Review existing motion design, produce a per-designer report |

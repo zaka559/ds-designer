@@ -1,5 +1,6 @@
 import type { Browser, Page } from 'playwright';
-import { contrastOn, measure, overMoving, showMoment, type Text } from './measure.js';
+import { decode } from './design.js';
+import { contrastOn, innerBoxes, measure, overMoving, showMoment, type Artwork, type Text } from './measure.js';
 
 export interface Visit {
   url: string;
@@ -26,6 +27,7 @@ export interface VisitResult {
   links: Link[];
   /** Every id and name that "#..." can lead to. */
   anchors: string[];
+  artwork: Artwork[];
   /** Paths of this site that were loaded, for example "T1/tokens.css". */
   loaded: string[];
   screen?: Buffer;
@@ -58,7 +60,7 @@ export async function visitAll(browser: Browser, visits: Visit[]): Promise<Visit
 }
 
 async function visitOne(browser: Browser, visit: Visit): Promise<VisitResult> {
-  const result: VisitResult = { errors: [], hints: [], links: [], anchors: [], loaded: [], parts: [] };
+  const result: VisitResult = { errors: [], hints: [], links: [], anchors: [], artwork: [], loaded: [], parts: [] };
   const limit = Number(process.env.DS_DESIGNER_PAGE_TIMEOUT_MS) || 45_000;
   const context = await browser.newContext({
     viewport: { width: visit.width, height: visit.height },
@@ -100,7 +102,7 @@ async function listen(page: Page, visit: Visit, result: VisitResult): Promise<vo
   page.on('response', (response) => {
     const url = new URL(response.url());
     if (url.origin !== origin) return;
-    const file = decodeURIComponent(url.pathname).slice(1);
+    const file = decode(url.pathname.slice(1));
     if (response.status() < 400) result.loaded.push(file);
     else result.errors.push(`${file} could not be loaded: it is missing, or the tool does not serve this type`);
   });
@@ -135,12 +137,14 @@ async function look(page: Page, visit: Visit, result: VisitResult, loadMs: numbe
     await ready(page);
     await page.waitForTimeout(300);
   }
+  if (visit.pictures === 'full') result.hints.push(...(await openBoxes(page, visit)));
 
   const measured = await page.evaluate(measure, { width: visit.width, phone: visit.phone, hints: visit.pictures === 'full' });
   result.errors.push(...measured.errors);
   result.hints.push(...measured.hints);
   result.links = measured.links;
   result.anchors = measured.anchors;
+  result.artwork = measured.artwork;
 
   if (visit.pictures !== 'full') return;
   if (measured.height > MAX_HEIGHT) result.hints.push(`the page is ${measured.height} px high. The pictures end at ${MAX_HEIGHT} px`);
@@ -149,6 +153,34 @@ async function look(page: Page, visit: Visit, result: VisitResult, loadMs: numbe
   if (visit.parts === false) return;
   for (let y = 0; y < height; y += PART_HEIGHT) result.parts.push(await shot(y, Math.min(PART_HEIGHT, height - y), true));
   result.hints.push(...(await readable(page, visit.width, height, measured.texts)));
+}
+
+/** An app screen scrolls in a box instead of as a page. A higher window shows all of it. Names the boxes that still hide something. */
+async function openBoxes(page: Page, { width, height }: Visit): Promise<string[]> {
+  let boxes = await page.evaluate(innerBoxes);
+  const resize = async (to: number): Promise<void> => {
+    await page.setViewportSize({ width, height: to });
+    await ready(page);
+    await page.waitForTimeout(100);
+  };
+  // A page that scrolls as a whole stays as it is, because its parts can have the height of the window.
+  const screen = boxes.length > 0 && (await page.evaluate(() => document.documentElement.scrollHeight)) <= height + 1;
+  const fixed = new Set<number>();
+  for (let tries = 0; screen && tries < 12; tries++) {
+    const [box] = boxes.filter((b) => !fixed.has(b.id)).sort((a, b) => a.hidden - b.hidden);
+    const more = Math.min(box?.hidden ?? 0, MAX_HEIGHT - height);
+    if (more <= 0) break;
+    await resize(height + more);
+    const after = await page.evaluate(innerBoxes);
+    if (box.hidden - (after.find((b) => b.id === box.id)?.hidden ?? 0) > more * 0.3) {
+      height += more;
+      boxes = after;
+    } else {
+      fixed.add(box.id); // its height does not depend on the window
+      await resize(height);
+    }
+  }
+  return boxes.map((b) => `not fully in the picture: ${b.name} scrolls inside of the page and hides ${b.hidden} px`);
 }
 
 /** Words over a moving background, at several moments. The last step, because it changes the page. */

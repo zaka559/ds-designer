@@ -3,9 +3,13 @@ export interface Measured {
   hints: string[];
   links: Array<{ text: string; href: string; leaves: boolean }>;
   anchors: string[];
+  artwork: Artwork[];
   height: number;
   texts: Text[];
 }
+
+/** A place whose picture is still missing, with its size on the page. */
+export interface Artwork { name: string; text: string; width: number; height: number }
 
 /** One text of the page, with its lines as they stand before scrolling. */
 export interface Text {
@@ -75,8 +79,12 @@ export function measure(p: { width: number; phone: boolean; hints: boolean }): M
     leaves: a.closest('[data-leaves]') !== null,
   }));
   const anchors = [...document.querySelectorAll('[id], a[name]')].flatMap((el) => [el.id, el.getAttribute('name') ?? '']).filter(Boolean);
+  const artwork = [...document.querySelectorAll('[data-artwork]')].filter((el) => !el.matches('img, picture, video') && !el.querySelector('img, picture, video') && visible(el)).map((el) => {
+    const { width, height } = el.getBoundingClientRect();
+    return { name: el.getAttribute('data-artwork')!, text: short(el.querySelector('figcaption')?.textContent ?? ''), width: Math.round(width), height: Math.round(height) };
+  });
   const found: Text[] = [];
-  const done = (): Measured => ({ errors, hints: [...new Set(hints)], links, anchors, height: root.scrollHeight, texts: found });
+  const done = (): Measured => ({ errors, hints: [...new Set(hints)], links, anchors, artwork, height: root.scrollHeight, texts: found });
   if (!p.hints) return done();
 
   // Text with its lines
@@ -176,6 +184,20 @@ export function measure(p: { width: number; phone: boolean; hints: boolean }): M
     if (Math.max(...gaps) - Math.min(...gaps) > 2) hints.push(`uneven gaps ${gaps.slice(0, 6).join(', ')} px in ${nameOf(el)}`);
   }
   return done();
+}
+
+/** Boxes that scroll inside of the page, with the height that they hide. Runs in the page. */
+export function innerBoxes(): Array<{ id: number; name: string; hidden: number }> {
+  return [...document.querySelectorAll<HTMLElement>('body, body *')].flatMap((el, id) => {
+    const hidden = el.scrollHeight - el.clientHeight;
+    if (hidden <= 8 || el.clientHeight < 3 || /^(TEXTAREA|SELECT)$/.test(el.tagName)) return [];
+    if (!/auto|scroll/.test(getComputedStyle(el).overflowY) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return [];
+    // Then this is the scrolling of the page itself.
+    if (el === document.body && getComputedStyle(document.documentElement).overflowY === 'visible') return [];
+    const { left, right } = el.getBoundingClientRect();
+    if (right <= 0 || left >= document.documentElement.clientWidth) return []; // a closed menu at the side
+    return [{ id, name: el.id ? `#${el.id}` : el.classList.length ? `.${el.classList[0]}` : el.tagName.toLowerCase(), hidden }];
+  });
 }
 
 /** Which texts stand over something that moves, at this moment. Runs in the page, while motion is on. */

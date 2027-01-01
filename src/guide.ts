@@ -31,13 +31,14 @@ ${
 
     `## Content
 - Real words from the request. No invented clients, numbers, quotes or awards. Tell the person which data is sample data.
-- Missing photos, characters and detailed scenes stay a calm placeholder in the final size: \`data-artwork="hero-figure"\`. Do not draw them from shapes and do not offer to generate them. Simple geometric illustrations are fine.
+- Missing photos, characters and detailed scenes stay a placeholder in the final size, marked with \`data-artwork="hero"\`: \`ds-designer add <folder> placeholder\` saves calm scenes in the brand color and prints how to use them. Do not draw such pictures and do not offer to generate them.
 - Icons come from one set and are never drawn. Sets: ${Object.keys(ICON_SETS).join(', ')}.
 
 ## Commands
 - \`ds-designer serve <folder>\` keeps running, so start it in the background. Give the person the address. Pages reload when you save.
 - \`ds-designer add <folder> font "<family>" [italic] [arabic ...]\` and \`ds-designer add <folder> icon menu arrow-right\` save files with their license and print the lines to use.
 - \`ds-designer add <folder> effect\` saves a helper for a moving background (light, glass, folds, spheres) and prints its rules. Only when asked for, or when it tells something about the subject.
+- ${BRIEFS.illustrations}
 - \`ds-designer check <folder> [page]\` takes pictures and lists mistakes. Run it after the first version and after corrections. Open the pictures and judge them yourself: a clean check does not mean a good design. Correct every problem. A hint can be wrong. In a long picture, a fixed bar stands where the first screen ends: that is no mistake.
 
 ## Must work

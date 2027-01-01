@@ -5,7 +5,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { launchBrowser } from './browser.js';
 import { checkAnswer, checkDesign } from './check.js';
 import { readDesign } from './design.js';
-import { addEffect } from './effects.js';
+import { addHelper, isHelper } from './effects.js';
 import { addFont } from './fonts.js';
 import { guide } from './guide.js';
 import { addIcons, ICON_SETS } from './icons.js';
@@ -21,6 +21,8 @@ const HELP = `ds-designer shows, pictures and checks designs that are written in
   ds-designer add <folder> font "<family>" [italic] [letters...]
   ds-designer add <folder> icon <name>... [--set <set>]
   ds-designer add <folder> effect                       A helper for a moving background, with its rules
+  ds-designer add <folder> placeholder                  Calm scenes for photos that are still missing
+  ds-designer add <folder> illustration                 Parts for illustrations of features, errors and empty screens
   ds-designer guide [--phone] [--rough]                 The short instructions for a designer
   ds-designer guide <skill>[/<file>]                    The full text of a design skill
   ds-designer setup [--yes] [--remove]                  Lets every chat know this tool, after asking
@@ -80,13 +82,13 @@ const COMMANDS: Record<string, Command> = {
   add: {
     options: { set: { type: 'string' } },
     async run([folder, kind, ...names], options) {
-      if (!folder || (kind === 'effect' ? names.length : !names.length || !['font', 'icon'].includes(kind))) {
-        throw new ToolError('Use: ds-designer add <folder> font "<family>" [italic] [letters...], or: ds-designer add <folder> icon <name>..., or: ds-designer add <folder> effect');
+      if (!folder || (isHelper(kind) ? names.length : !names.length || !['font', 'icon'].includes(kind))) {
+        throw new ToolError('Use: ds-designer add <folder> font "<family>" [italic] [letters...], or: ds-designer add <folder> icon <name>..., or: ds-designer add <folder> effect, or: ds-designer add <folder> illustration, or: ds-designer add <folder> placeholder');
       }
       const dir = path.resolve(folder);
       // A new subfolder is fine. A wrong path is not.
       if (!fs.existsSync(path.dirname(dir))) throw new ToolError(`The folder "${folder}" does not exist.`);
-      const added = kind === 'effect' ? addEffect(dir) : kind === 'font' ? await addFont(dir, names[0], names.slice(1)) : await addIcons(dir, (options.set as string) ?? plannedIcons(dir) ?? 'lucide', names);
+      const added = isHelper(kind) ? addHelper(dir, kind) : kind === 'font' ? await addFont(dir, names[0], names.slice(1)) : await addIcons(dir, (options.set as string) ?? plannedIcons(dir) ?? 'lucide', names);
       const text = [
         ...(added.files.length ? [`Saved in ${dir}:`, ...added.files.map((f) => `- ${f}`)] : []),
         ...(added.use.length ? ['Use:', ...added.use] : []),

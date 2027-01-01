@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { filesIn } from '../src/design.js';
-import { addEffect } from '../src/effects.js';
+import { addHelper } from '../src/effects.js';
 import { addFont } from '../src/fonts.js';
 import { addIcons } from '../src/icons.js';
 import { designFolder } from './helpers.js';
@@ -12,6 +12,7 @@ const font = (style: string, weight: number) => `fonts {\n  name: "X"\n  style: 
 const META: Record<string, string> = {
   'ofl/familjengrotesk': `name: "Familjen Grotesk"\n${font('normal', 400)}${font('italic', 400)}subsets: "latin"\nsubsets: "latin-ext"\nsubsets: "menu"\nsubsets: "vietnamese"\naxes {\n  tag: "wght"\n  min_value: 400.0\n  max_value: 700.0\n}\n`,
   'ofl/bebasneue': `name: "Bebas Neue"\n${font('normal', 400)}subsets: "latin"\nsubsets: "menu"\n`,
+  'ofl/molle': `name: "Molle"\n${font('italic', 400)}subsets: "latin"\nsubsets: "menu"\n`,
   'ufl/ubuntu': `name: "Ubuntu"\n${[300, 400, 500, 700].map((w) => font('normal', w) + font('italic', w)).join('')}subsets: "latin"\nsubsets: "arabic"\n`,
 };
 const face = (subset: string, style = 'normal') => `/* ${subset} */\n@font-face {\n  font-family: 'X';\n  font-style: ${style};\n  font-weight: 400 700;\n  src: url(https://fonts.gstatic.com/s/x/${subset}-${style}.woff2) format('woff2');\n  unicode-range: U+0;\n}\n`;
@@ -52,6 +53,15 @@ test('font: asks for the range or for its own weights, and sends nothing but the
     'Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700',
   ]);
   assert.ok(asked.every((a) => !a.includes('ds-designer') && !a.includes(path.basename(dir))));
+});
+
+test('font: a font with only an italic style is saved without asking for it', async (t) => {
+  const asked: string[] = [];
+  const dir = designFolder(t, {});
+  const added = await addFont(dir, 'Molle', [], google(asked));
+  assert.match(asked.find((a) => a.includes('css2'))!, /family=Molle:ital,wght@1,400&/);
+  assert.deepEqual(added.use, ['@import url("assets/fonts/molle.css");', 'font-family: "Molle";', 'font-weight: 400;', 'font-style: italic;']);
+  assert.deepEqual(added.missing, []);
 });
 
 test('font: other letters are added and stay, unknown ones name what the font has', async (t) => {
@@ -106,13 +116,13 @@ test('icon: one set for a design, and unknown sets and too many icons are refuse
 
 test('effect: the helper is saved once, and a changed one is not replaced', (t) => {
   const dir = designFolder(t, {}), file = path.join(dir, 'effects/play.js');
-  assert.deepEqual(addEffect(dir).files, ['effects/play.js']);
+  assert.deepEqual(addHelper(dir, 'effect').files, ['effects/play.js']);
   const text = fs.readFileSync(file, 'utf8');
   fs.writeFileSync(file, text.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'));
-  const again = addEffect(dir);
+  const again = addHelper(dir, 'effect');
   assert.deepEqual(again.files, []);
   assert.match(again.use[0], /import \{ play \} from '\.\/play\.js'/);
   fs.writeFileSync(file, 'own');
-  assert.throws(() => addEffect(dir), /was not changed/);
+  assert.throws(() => addHelper(dir, 'effect'), /was not changed/);
   assert.equal(fs.readFileSync(file, 'utf8'), 'own');
 });

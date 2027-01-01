@@ -18,7 +18,7 @@ AI agents design websites, web apps and mobile apps as real HTML pages. You watc
 You need [Node.js](https://nodejs.org) 24 or newer, and Edge, Chrome or Playwright's Chromium.
 
 ```sh
-npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.5.0.tgz
+npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.6.0.tgz
 ds-designer setup
 ds-designer info
 ```
@@ -71,10 +71,11 @@ The agent must be able to run commands and write files. To judge its own design,
 | A website | "Design a home page and a price page for ..." |
 | A mobile app | "Design a mobile app for ... with home, search and profile." Only the mobile view is shown. |
 | Quick ideas first | "Show me three rough ideas for the first screen of ..." |
+| An illustration | "Draw an empty cart screen in our brand color." |
 | A change | "Make the headline smaller and move the button up." |
 | Another folder | "Design it in `mockups/shop`." |
 
-The agent does not draw photos or characters. It leaves a calm placeholder in the final size, and you add the picture later.
+The agent does not draw photos or characters. It leaves a calm [placeholder](#add-placeholders-for-photos) in the final size, and you add the picture later.
 
 ## Live view
 
@@ -115,6 +116,8 @@ This prints a second address with a key for phones in the same network. On a pho
 | [`add <folder> font "<family>"`](#add-a-font) | Saves a font from Google Fonts |
 | [`add <folder> icon <name>...`](#add-icons) | Saves icons from one free set |
 | [`add <folder> effect`](#add-a-moving-background) | Saves a helper for a moving background |
+| [`add <folder> placeholder`](#add-placeholders-for-photos) | Saves scenes for photos that are still missing |
+| [`add <folder> illustration`](#add-an-illustration) | Saves parts for illustrations of features, errors and empty screens |
 | [`guide`](#guide) | Prints the instructions for the agent |
 | [`setup`](#setup) | Tells your agents about the tool |
 | [`info`](#info) | Shows the version, the browser and what is missing |
@@ -145,7 +148,7 @@ ds-designer check design/tea-shop --pictures pictures
 It opens each page in every planned size and also at 360 px width.
 
 - **Problems** must be corrected: script errors, missing files, requests to other sites, dead links, sideways scrolling, empty pages, and pages that are missing or not in the plan.
-- **Hints** can be wrong: weak contrast, cut-off text, small touch areas and uneven gaps. Words over a moving background are measured at several moments, which takes about two seconds more for each page.
+- **Hints** can be wrong: weak contrast, cut-off text, small touch areas, uneven gaps, and boxes that scroll inside of the page and are not fully in the picture. Each page lists at most 12, with room for each size and kind, and says how many are left out. Words over a moving background are measured at several moments, which takes about two seconds more for each page.
 
 | Option | Meaning |
 |---|---|
@@ -153,6 +156,8 @@ It opens each page in every planned size and also at 360 px width.
 | `--parts <dir>` | Saves each page in parts of at most 1800 px height, which a model can read |
 
 Without both options, the parts go into `.check/` in the design folder. This folder is emptied at each check, and git ignores it.
+
+An app screen that scrolls in a box, for example between a header and a tab bar, is shown in full length.
 
 A check without problems does not mean that the design is good. Look at it.
 
@@ -185,6 +190,34 @@ Saves the helper `effects/play.js` and prints the rules for the agent. The agent
 
 The helper runs one small shader without a library. It stands still with reduced motion and on slow devices, and pauses when nobody sees it. Without WebGL, the page shows its normal CSS background.
 
+### add placeholders for photos
+
+```sh
+ds-designer add design/tea-shop placeholder
+```
+
+Saves calm scenes in your brand color for photos that you do not have yet: landscape, product, person, place, video and detail. Each place has the final size, so nothing moves when the photo comes, and a caption says which photo belongs there.
+
+- **What is still missing:** `check` ends with a list of the empty places and their size on the page.
+- **Hand over the sizes:** `class="show-sizes"` on the `body` turns every place into a frame with the size that the file needs.
+- **Add a photo:** give it to the agent and name the place.
+
+### add an illustration
+
+```sh
+ds-designer add design/tea-shop illustration
+```
+
+Saves two files with parts and prints the rules for the agent.
+
+**Pictures that explain a feature:** parts such as tilted tiles, lines with flowing light, buttons, labels, windows, layers and maps. Each picture starts with a sentence, such as "the parcel goes from the shop to the house", and every line in it connects two parts.
+
+**Small pictures for empty screens, errors, 404 and success:** windows, phones, folders, keys, signposts, a laptop with its plug out. Four looks: floating parts, two tones, desk scenes, and numbers cut into the floor.
+
+One line in `tokens.css` colors all of them: `--brand: #0f9d63`. Dark and light sides, shadows and soft greys are calculated from it.
+
+The pictures are SVG in the page, without a library. They are complete without movement. Show the agent a picture of the look you want, or name one: soft, line drawing, soft grey, arc or glass cards.
+
 ### guide
 
 ```sh
@@ -199,7 +232,7 @@ ds-designer guide better-layout
 | `guide` | The instructions, with short versions of the design skills |
 | `--phone` | Adds advice for mobile apps |
 | `--rough` | For quick first ideas |
-| `guide <skill>` | The full text of a skill: `ui-research`, `frontend-design`, `better-layout`, `emil-design-eng`, `design-motion-principles`, `shader-glsl`, `mobile-native` |
+| `guide <skill>` | The full text of a skill: `ui-research`, `frontend-design`, `better-layout`, `emil-design-eng`, `design-motion-principles`, `shader-glsl`, `mobile-native`, `illustrations` |
 | `guide <skill>/<file>` | One more file of a skill, for example `emil-design-eng/RECIPES.md` |
 
 ### setup
@@ -328,8 +361,8 @@ Without `design.json`, the tool shows every HTML file in the folder.
 | Mark | Meaning |
 |---|---|
 | `<meta name="design-states" content="menu-open">` | `home.html#menu-open` opens this state, and `check` takes a picture of it |
-| `data-leaves="Login"` | This link leaves the design on purpose |
-| `data-artwork="hero-figure"` | A placeholder for a picture that you add later |
+| `data-leaves="Login"` | This link leaves the design on purpose. `mailto:` and `tel:` links do not need it |
+| `data-artwork="hero"` | A placeholder for a photo that you add later. `check` lists it |
 
 ## Privacy and security
 
@@ -364,4 +397,8 @@ To release a version, raise `version` in `package.json`, change the file name in
 npm pack --pack-destination release
 ```
 
-The design skills in `skills/` come from other authors and keep their licenses. [`skills.lock.json`](skills.lock.json) names the sources and the fixed versions.
+## License
+
+[MIT](LICENSE). Your designs are yours.
+
+Most design skills in `skills/` come from other authors and keep their own licenses. `illustrations` is part of this project. [`skills.lock.json`](skills.lock.json) names the sources, the fixed versions, and what was left out or changed.

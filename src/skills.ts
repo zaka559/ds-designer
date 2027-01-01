@@ -48,6 +48,9 @@ export const BRIEFS: Record<string, string> = {
 - Leave out its three.js, its addresses on the internet and its image transitions: they do not work here.
 - Its "warped" gives noisy grain as it is written. For calm liquid, use 0.7 instead of 4.0 and 3 octaves in fbm instead of 6. That is also much faster.`,
 
+  // The tool's own skill, so it is not in skills.lock.json.
+  illustrations: `\`ds-designer add <folder> illustration\` saves parts for pictures in the brand color and prints how to use them: moving ones that explain a feature, and small ones for empty screens, errors and 404.`,
+
   'mobile-native': `It must feel like an app and not like a website in a browser.
 - viewport line with viewport-fit=cover; pad bars and sheets with env(safe-area-inset-*). Never forbid zoom.
 - App screens: 100dvh. First screens of a landing page: 100svh. Never 100vh.
