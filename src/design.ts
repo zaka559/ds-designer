@@ -17,6 +17,8 @@ export interface Page {
   /** A first idea: only the first screen counts. */
   rough: boolean;
   exists: boolean;
+  /** Open with "#name", for example an empty cart. */
+  states: string[];
 }
 
 export interface Design {
@@ -33,6 +35,14 @@ export interface Design {
 /** A path that stays in the design folder and is not hidden. ":" would reach other streams of a file on Windows. */
 export const isInside = (rel: string): boolean =>
   rel.split('/').every((part) => part !== '' && !part.startsWith('.') && !/[\\:\0]/.test(part));
+
+/** The states that a page names in its "design-states" line. */
+export function statesOf(html: string): string[] {
+  const tags = html.match(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? [];
+  const tag = tags.find((t) => /\sname\s*=\s*["']?design-states\b/i.test(t)) ?? '';
+  const content = /content\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] ?? '';
+  return [...new Set(content.split(/\s+/).filter((s) => /^[\w-]+$/.test(s)))];
+}
 
 /** A wrong "%" stays as it is. */
 export function decode(text: string): string {
@@ -62,6 +72,7 @@ export function readDesign(folder: string): Design {
       sizes: page.sizes ?? BOTH,
       rough: page.rough ?? false,
       exists: html !== undefined,
+      states: statesOf(html ?? ''),
     };
   });
   return { folder: root, name: path.basename(root), styles: plan.styles as string, icons: plan.icons as string, planned: listed !== undefined, pages };

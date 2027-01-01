@@ -202,3 +202,19 @@ test('view: links that leave and forms that send show a note and stay', async (t
     assert.match(v.page.url(), /T1\/home\.html$/);
   }
 });
+
+test('view: the states of a page stand below it and open', async (t) => {
+  const files = { 'cart.html': html('<p>Cart</p><p id="empty">Nothing here</p><a href="home.html">Home</a>', 'Cart').replace('<title>', '<meta name="design-states" content="empty form-error"><title>'), 'home.html': html('<p>Home</p>', 'Home') };
+  const v = await open(t, '?page=cart.html', {}, files);
+  if (!v) return;
+  assert.deepEqual(await v.page.locator('#pages ul a').allTextContents(), ['Empty', 'Form error']);
+  await v.page.locator('#pages').getByText('Empty').click();
+  assert.equal(await inner(v.page).locator('html').evaluate(() => location.hash), '#empty');
+  assert.equal(await current(v.page), 'cart.html#empty');
+  await inner(v.page).locator('a').click();
+  await inner(v.page).getByText('Home').waitFor();
+  assert.equal(await current(v.page), 'home.html');
+  // A phone has the same list.
+  const phone = await open(t, '', PHONE, files);
+  assert.equal(await phone!.page.locator('#pages').getByText('Empty').getAttribute('href'), '/cart.html#empty');
+});

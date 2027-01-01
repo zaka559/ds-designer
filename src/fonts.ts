@@ -45,6 +45,7 @@ export async function addFont(dir: string, family: string, extras: string[], get
   const styles = [...text.matchAll(/^fonts \{(.*?)^\}/gms)].map((m) => ({ italic: /style: "italic"/.test(m[1]), weight: Number(/weight: (\d+)/.exec(m[1])?.[1] ?? 400) }));
   const range = /^axes \{\s*tag: "wght"\s*min_value: ([\d.]+)\s*max_value: ([\d.]+)/m.exec(text);
 
+  const others = [...text.matchAll(/^axes \{\s*tag: "(\w+)"/gm)].map((m) => m[1]).filter((tag) => tag !== 'wght');
   const italic = extras.includes('italic');
   const wanted = extras.filter((e) => e !== 'italic').map((e) => e.toLowerCase());
   const missing = wanted.filter((e) => !letters.includes(e)).map((e) => `letters "${e}". ${name} has: ${letters.join(', ')}`);
@@ -88,7 +89,7 @@ export async function addFont(dir: string, family: string, extras: string[], get
   fs.writeFileSync(sheet, `${[...new Set([...before, ...blocks.filter(Boolean)])].join('\n')}\n`);
   return {
     files: [`assets/fonts/${slug}.css`, `assets/fonts/${slug}/${about.license}`, ...[...files.keys()].sort().map((f) => `assets/fonts/${f}`)],
-    use: [`@import url("assets/fonts/${slug}.css");`, `font-family: "${name}";`, `font-weight: ${range ? `${Number(range[1])} to ${Number(range[2])}` : weights(onlyItalic).join(', ')};`, ...(onlyItalic ? ['font-style: italic;'] : [])],
+    use: [`@import url("assets/fonts/${slug}.css");`, `font-family: "${name}";`, `font-weight: ${range ? `${Number(range[1])} to ${Number(range[2])}` : weights(onlyItalic).join(', ')};`, ...(onlyItalic ? ['font-style: italic;'] : []), ...(others.length ? [`/* Only the weights are saved. This font can also change: ${others.join(', ')} */`] : [])],
     missing,
   };
 }

@@ -71,7 +71,7 @@ test('illustration: a small picture takes every color from the brand', async (t)
 
 test('placeholder: every scene exists, and check lists the places that are still empty', async (t) => {
   const place = (name: string, kind: string, width: number, inside = '') => `<figure class="placeholder" data-artwork="${name}" style="width:${width}px"><svg aria-hidden="true"><use href="assets/placeholders.svg#${kind}"/></svg>${inside}<figcaption data-size="800 x 520">Photo: ${name}</figcaption></figure>`;
-  const folder = designFolder(t, { 'tokens.css': ':root { --brand: #0f9d63; }', 'home.html': html(`${place('hero', 'landscape', 300)}${place('hero', 'landscape', 340)}${place('team', 'person', 200, '<img alt="Team" src="assets/team.svg">')}`).replace('</head>', '<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="assets/placeholders.css"></head>'), 'assets/team.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' });
+  const folder = designFolder(t, { 'tokens.css': ':root { --brand: #0f9d63; }', 'home.html': html(`${place('hero', 'landscape', 300)}${place('hero', 'landscape', 340)}${place('small', 'tall', 120)}${place('team', 'person', 200, '<img alt="Team" src="assets/team.svg">')}`).replace('</head>', '<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="assets/placeholders.css"></head>'), 'assets/team.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' });
   const added = addHelper(folder, 'placeholder');
   assert.deepEqual(added.files, ['assets/placeholders.svg', 'assets/placeholders.css']);
   const scenes = [...fs.readFileSync(path.join(folder, 'assets/placeholders.svg'), 'utf8').matchAll(/<symbol id="(\w+)"/g)].map((m) => m[1]);
@@ -81,7 +81,8 @@ test('placeholder: every scene exists, and check lists the places that are still
   const result = await checkDesign(folder);
   assert.deepEqual(result.problems, []);
   assert.equal(result.ok, true);
-  assert.deepEqual(result.missing, [{ page: 'home.html', name: 'hero', text: 'Photo: hero', width: 340, height: 221 }]);
+  assert.deepEqual(result.hints, []); // also not for the caption that hides in the small place
+  assert.deepEqual(result.missing, [{ page: 'home.html', name: 'hero', text: 'Photo: hero', width: 340, height: 221 }, { page: 'home.html', name: 'small', text: 'Photo: small', width: 120, height: 78 }]);
   assert.match(checkAnswer(result).text, /still missing[^\n]*\n- home\.html: hero, "Photo: hero", 340 x 221 px/);
 
   // The scene is really drawn, in the brand color.

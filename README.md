@@ -18,7 +18,7 @@ AI agents design websites, web apps and mobile apps as real HTML pages. You watc
 You need [Node.js](https://nodejs.org) 24 or newer, and Edge, Chrome or Playwright's Chromium.
 
 ```sh
-npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.6.0.tgz
+npm install -g https://github.com/zaka559/ds-designer/raw/main/release/ds-designer-0.6.1.tgz
 ds-designer setup
 ds-designer info
 ```
@@ -85,7 +85,7 @@ ds-designer serve design/tea-shop
 
 Open the address that it prints. Stop it with Ctrl+C.
 
-- **Page list:** small pictures of all pages. A blue dot marks a page that changed. Planned pages that are missing say "Not designed yet". Hide the list with the button at the top left or Ctrl+B.
+- **Page list:** small pictures of all pages. A blue dot marks a page that changed. Planned pages that are missing say "Not designed yet". States such as an empty cart stand below their page. Hide the list with the button at the top left or Ctrl+B.
 - **Desktop and Mobile:** one at a time. Desktop fills the window. Mobile stands in a simple phone rim.
 - **Export pictures:** see below.
 - **Open alone:** the page in a tab of its own.
@@ -196,7 +196,7 @@ The helper runs one small shader without a library. It stands still with reduced
 ds-designer add design/tea-shop placeholder
 ```
 
-Saves calm scenes in your brand color for photos that you do not have yet: landscape, product, person, place, video and detail. Each place has the final size, so nothing moves when the photo comes, and a caption says which photo belongs there.
+Saves calm scenes in your brand color for photos that you do not have yet: landscape, product, tall and hanging things, person, place, video and detail. Each place has the final size, so nothing moves when the photo comes, and a caption says which photo belongs there.
 
 - **What is still missing:** `check` ends with a list of the empty places and their size on the page.
 - **Hand over the sizes:** `class="show-sizes"` on the `body` turns every place into a frame with the size that the file needs.

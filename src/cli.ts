@@ -86,8 +86,9 @@ const COMMANDS: Record<string, Command> = {
         throw new ToolError('Use: ds-designer add <folder> font "<family>" [italic] [letters...], or: ds-designer add <folder> icon <name>..., or: ds-designer add <folder> effect, or: ds-designer add <folder> illustration, or: ds-designer add <folder> placeholder');
       }
       const dir = path.resolve(folder);
-      // A new subfolder is fine. A wrong path is not.
-      if (!fs.existsSync(path.dirname(dir))) throw new ToolError(`The folder "${folder}" does not exist.`);
+      // A new design is fine, also the first one in a project: design/<name>. A wrong path is not.
+      const above = path.dirname(dir);
+      if (!fs.existsSync(above) && !(path.basename(above) === 'design' && fs.existsSync(path.dirname(above)))) throw new ToolError(`The folder "${folder}" does not exist.`);
       const added = isHelper(kind) ? addHelper(dir, kind) : kind === 'font' ? await addFont(dir, names[0], names.slice(1)) : await addIcons(dir, (options.set as string) ?? plannedIcons(dir) ?? 'lucide', names);
       const text = [
         ...(added.files.length ? [`Saved in ${dir}:`, ...added.files.map((f) => `- ${f}`)] : []),
@@ -146,6 +147,9 @@ const asJson = rest.includes('--json');
 try {
   if (name === undefined || name === 'help' || name === '--help') {
     print({ json: { text: HELP }, text: HELP }, asJson);
+  } else if (name === '--version') {
+    const { version } = JSON.parse(fs.readFileSync(path.join(PACKAGE, 'package.json'), 'utf8')) as { version: string };
+    print({ json: { version }, text: version }, asJson);
   } else {
     if (!Object.hasOwn(COMMANDS, name)) throw new ToolError(`Unknown command "${name}". See: ds-designer help`);
     const { options, run } = COMMANDS[name];

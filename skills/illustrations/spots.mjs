@@ -9,7 +9,7 @@ export const circle = (x, y, r, color = 'paper', more = '') => `<circle cx="${f(
 export const shape = (d, color, more = '') => `<path d="${d}" fill="${c(color)}" ${more}/>`;
 export const stroke = (d, color, width = 2, more = '') => `<path d="${d}" fill="none" stroke="${c(color)}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
 /** Light comes from the top left. The shine lies over any color: bright at the top left, darker at the bottom right. Once in each page. */
-export const spotDefs = '<svg width="0" height="0" style="position:absolute;width:0" aria-hidden="true"><defs><linearGradient id="spot-shine" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#001a5c" stop-opacity="0"/><stop offset="1" stop-color="#001a5c" stop-opacity=".2"/></linearGradient></defs></svg>';
+export const spotDefs = '<svg width="0" height="0" style="position:absolute;width:0" aria-hidden="true"><defs><linearGradient id="spot-shine" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".15"/></linearGradient></defs></svg>';
 export const solid = (d, color, more = '') => shape(d, color, more) + `<path d="${d}" fill="url(#spot-shine)" ${more}/>`;
 /** A strong shape with thickness: a dark edge below and a bright line at the top. */
 export const slab = (x, y, w, h, r = 6, color = 'main', thick = 3.5) => rect(x, y + thick, w, h, r, `${color}-dark`) + rect(x, y, w, h, r, color) + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#spot-shine)"/><path d="M${x + r} ${y + 0.7}H${x + w - r}" stroke="#fff" stroke-opacity=".45" stroke-width="1.400" stroke-linecap="round"/>`;
@@ -94,16 +94,16 @@ export const step = (i, j, s) => [(i * right[0] + j * down[0]) * s, (i * right[1
 
 /**
  * The colors and movements. Every tone comes from --brand, so set it once in tokens.css.
- * --brand-2 and --brand-3 are the other two colors. Without them they are calculated: a neighbour of the brand color and its opposite.
+ * --brand-2 and --brand-3 are the other two colors. Without them: a neighbour of the brand color, and a warm light that fits every brand.
  * --brand-on: the color of signs on the brand color. Set a dark one when the brand color is light, such as yellow.
  */
 export const spotCss = `
 .spot {
   --s-main: var(--brand, #1d68f6); --s-main-dark: oklch(from var(--s-main) calc(l * .76) calc(c * .94) h); --s-main-light: color-mix(in oklab, var(--s-main) 62%, #fff);
   --s-second: var(--brand-2, oklch(from var(--s-main) .75 .125 calc(h - 68))); --s-second-dark: oklch(from var(--s-second) calc(l * .8) c h); --s-second-light: color-mix(in oklab, var(--s-second) 60%, #fff);
-  --s-warm: var(--brand-3, oklch(from var(--s-main) .78 .165 calc(h + 168))); --s-warm-dark: oklch(from var(--s-warm) calc(l * .87) c calc(h - 8)); --s-alert: #f4533d; --s-alert-dark: #c93622;
-  --s-pale: color-mix(in oklab, var(--s-main) 11%, #d6dae2); --s-pale-dark: color-mix(in oklab, var(--s-main) 17%, #b9bfca); --s-pale-2: color-mix(in oklab, var(--s-main) 6%, #eaecf0); --s-back: color-mix(in oklab, var(--s-main) 7%, #fbfbfc);
-  --s-paper: #ffffff; --s-paper-dark: var(--s-pale); --s-on: var(--brand-on, #ffffff); --s-glass: #ffffffb8; --s-ink: color-mix(in oklab, var(--s-main) 18%, #14181f); --s-shade: color-mix(in oklab, color-mix(in oklab, var(--s-main) 45%, #2a3040) 18%, transparent);
+  --s-warm: var(--brand-3, oklch(.79 .16 70)); --s-warm-dark: oklch(from var(--s-warm) calc(l * .87) c calc(h - 8)); --s-alert: #f4533d; --s-alert-dark: #c93622;
+  --s-pale: oklch(from var(--s-main) .875 calc(c * .19) h); --s-pale-dark: oklch(from var(--s-main) .785 calc(c * .25) h); --s-pale-2: oklch(from var(--s-main) .94 calc(c * .1) h); --s-back: oklch(from var(--s-main) .967 calc(c * .07) h);
+  --s-paper: #ffffff; --s-paper-dark: var(--s-pale); --s-on: var(--brand-on, #ffffff); --s-glass: #ffffffb8; --s-ink: oklch(from var(--s-main) .24 calc(c * .25) h); --s-shade: oklch(from var(--s-main) .4 calc(c * .45) h / .18);
   --s-wall: oklch(from var(--s-main) calc(l * .93) c h); --s-wall-light: color-mix(in oklab, var(--s-main) 66%, #fff); --s-deep: oklch(from var(--s-main) calc(l * .64) calc(c * .82) h);
   display: block; width: 100%; overflow: visible;
   /* Two shadows: a tight one where it touches, a wide one below. */
@@ -118,8 +118,8 @@ export const spotCss = `
   }
 }
 .spot.two-tone { --s-second: var(--s-main); --s-second-dark: var(--s-main-dark); --s-warm: var(--s-main); --s-warm-dark: var(--s-main-dark); }
-.spot.desk { --s-back: color-mix(in oklab, var(--s-main) 11%, #fbfbfc); }
-[data-theme="dark"] .spot { --s-pale: color-mix(in oklab, var(--s-main) 12%, #4a505c); --s-pale-dark: color-mix(in oklab, var(--s-main) 10%, #343943); --s-pale-2: color-mix(in oklab, var(--s-main) 9%, #30343d); --s-back: color-mix(in oklab, var(--s-main) 7%, #171a20); --s-paper: color-mix(in oklab, var(--s-main) 7%, #23272f); --s-paper-dark: #10131a; --s-glass: #20283899; --s-ink: #eef1f7; --s-shade: #00000073; }
+.spot.desk { --s-back: oklch(from var(--s-main) .948 calc(c * .12) h); }
+[data-theme="dark"] .spot { --s-pale: oklch(from var(--s-main) .43 calc(c * .17) h); --s-pale-dark: oklch(from var(--s-main) .34 calc(c * .15) h); --s-pale-2: oklch(from var(--s-main) .33 calc(c * .13) h); --s-back: oklch(from var(--s-main) .225 calc(c * .09) h); --s-paper: oklch(from var(--s-main) .275 calc(c * .11) h); --s-paper-dark: oklch(from var(--s-main) .18 calc(c * .08) h); --s-glass: oklch(from var(--s-main) .275 calc(c * .11) h / .6); --s-ink: #eef1f7; --s-shade: #00000073; }
 @keyframes spot-float { 50% { transform: translateY(-4px); } }
 @keyframes spot-pop { from { opacity: 0; transform: scale(.7); } }
 @keyframes spot-trail { from { stroke-dashoffset: 0px; } to { stroke-dashoffset: -9px; } }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { readDesign } from '../src/design.js';
@@ -19,8 +20,8 @@ test('design: without design.json every HTML file is a page in both sizes', (t) 
   assert.equal(design.name, 'Büro test');
   assert.equal(design.planned, false);
   assert.deepEqual(design.pages, [
-    { file: 'home.html', title: 'Home & more', sizes: ['desktop', 'phone'], rough: false, exists: true },
-    { file: 'T2/settings.html', title: 'T2/settings', sizes: ['desktop', 'phone'], rough: false, exists: true },
+    { file: 'home.html', title: 'Home & more', sizes: ['desktop', 'phone'], rough: false, exists: true, states: [] },
+    { file: 'T2/settings.html', title: 'T2/settings', sizes: ['desktop', 'phone'], rough: false, exists: true, states: [] },
   ]);
 });
 
@@ -33,8 +34,8 @@ test('design: design.json decides pages, titles and sizes, and a page may be mis
   const design = readDesign(folder);
   assert.deepEqual([design.planned, design.styles, design.icons], [true, 'T1', 'tabler']);
   assert.deepEqual(design.pages, [
-    { file: 'T1/home.html', title: 'Start', sizes: ['phone'], rough: true, exists: true },
-    { file: 'later.html', title: 'later', sizes: ['desktop', 'phone'], rough: false, exists: false },
+    { file: 'T1/home.html', title: 'Start', sizes: ['phone'], rough: true, exists: true, states: [] },
+    { file: 'later.html', title: 'later', sizes: ['desktop', 'phone'], rough: false, exists: false, states: [] },
   ]);
 });
 
@@ -78,4 +79,12 @@ test('command: errors have exit code 2 and one JSON object with --json', async (
   const plain = await run('nothing');
   assert.equal(plain.stdout, '');
   assert.match(plain.stderr, /Unknown command "nothing"/);
+});
+
+test('command: add makes the folder of a new design, but not one in a wrong place', (t) => {
+  const project = designFolder(t, {});
+  const add = (folder: string) => spawnSync(process.execPath, ['--import', 'tsx', 'src/cli.ts', 'add', folder, 'placeholder'], { encoding: 'utf8' });
+  assert.equal(add(path.join(project, 'design', 'shop')).status, 0);
+  assert.ok(fs.existsSync(path.join(project, 'design', 'shop', 'assets', 'placeholders.svg')));
+  assert.equal(add(path.join(project, 'wrong', 'shop')).status, 2);
 });

@@ -34,10 +34,10 @@ const PLACEHOLDER = `<link rel="stylesheet" href="assets/placeholders.css">
   <figcaption data-size="1440 x 940">Photo: the path by the lake</figcaption>
 </figure>
 
-- Kinds: landscape, product, person, place, video, detail. Take the one that is closest to the photo.
+- Kinds: landscape, product, tall, hanging, person, place, video, detail. Take the one that is closest to the photo: tall for a thing that stands on the floor or a high place, hanging for a thing that comes from the ceiling. Two places side by side look better with two kinds.
 - Give it the final size in the page: aspect-ratio, width and corners. Then nothing moves when the photo comes.
 - data-artwork is a short name, a different one for each picture. "check" lists the places that are still empty, with their size on the page.
-- The caption says exactly what the photo shows, so that somebody can take it. In a place under 200 px width, hide it visually and keep it for screen readers.
+- The caption says exactly what the photo shows, so that somebody can take it. Under 200 px width it hides by itself.
 - data-size is the size that the file needs: about twice the largest size on the page.
 - All colors come from --brand in tokens.css.
 - To hand over the sizes, put class="show-sizes" on the body: every place becomes a frame with its size.

@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before, type TestContext } from 'node:test';
 import type { Browser } from 'playwright';
-import { checkAnswer, checkDesign, linkProblem, pictureNames, statesOf, type CheckResult } from '../src/check.js';
-import { filesIn } from '../src/design.js';
+import { checkAnswer, checkDesign, linkProblem, pictureNames, type CheckResult } from '../src/check.js';
+import { filesIn, statesOf } from '../src/design.js';
 import { startServer } from '../src/server.js';
 import { visitAll, type Visit, type VisitResult } from '../src/visit.js';
 import { designFolder, html, openBrowser } from './helpers.js';
@@ -140,7 +140,7 @@ test('check: only one page, and an unknown one is refused', async (t) => {
 });
 
 test('check: two pages never write the same picture', () => {
-  const pages = ['T1/a-b.html', 'T1-a/b.html', 't1/A-B.html', 'über uns.html'].map((file) => ({ file, title: '', sizes: [], rough: false, exists: true }));
+  const pages = ['T1/a-b.html', 'T1-a/b.html', 't1/A-B.html', 'über uns.html'].map((file) => ({ file, title: '', sizes: [], rough: false, exists: true, states: [] }));
   assert.deepEqual([...pictureNames({ pages }).values()], ['T1-a-b', 'T1-a-b~2', 't1-A-B~3', 'über-uns']);
 });
 

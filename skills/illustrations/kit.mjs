@@ -122,10 +122,10 @@ export const windowOf = (h, { x, y, width }, body) => {
 /** The colors of the parts, light and dark. Every tone comes from --brand, so set it once in tokens.css. */
 export const tokens = `.art {
   --accent: var(--brand, #146ef5); --accent-light: color-mix(in oklab, var(--accent) 68%, #fff); --accent-side: color-mix(in oklab, var(--accent) 64%, #fff); --accent-deep: oklch(from var(--accent) calc(l * .87) c h);
-  --spark: oklch(from var(--accent) .84 calc(c * .5) calc(h - 24)); --head: oklch(from var(--accent) calc(l * .86) c h); --under: color-mix(in oklab, var(--accent) 62%, #b9b4e6);
-  --card: #ffffff; --line: #efefef; --back: color-mix(in oklab, var(--accent) 3%, #f8f8f9); --ink: #222326; --muted: #6f7279; --grey: #74777f; --ink-button: #2b2d33;
-  --frame: #ffffff; --edge: color-mix(in oklab, var(--accent) 15%, #f4f5f8); --edge-deep: color-mix(in oklab, var(--accent) 30%, #eef0f5); --wire: color-mix(in oklab, var(--accent) 9%, #dfe1e7); --shade: color-mix(in oklab, var(--accent) 22%, #5a5f6c);
-  --tile: #fcfcfd; --tile-end: color-mix(in oklab, var(--accent) 7%, #f6f7f9); --tile-rim: #ffffff; --side: #ededf0; --side-deep: #dadce2; --sign: color-mix(in oklab, var(--accent) 27%, #eef0f5); --sign-deep: color-mix(in oklab, var(--accent) 42%, #dfe2ea); --press: #ffffff;
+  --spark: oklch(from var(--accent) .84 calc(c * .5) calc(h - 24)); --head: oklch(from var(--accent) calc(l * .86) c h); --under: oklch(from var(--accent) .68 calc(c * .7) calc(h + 8));
+  --card: #ffffff; --line: #efefef; --back: oklch(from var(--accent) .977 calc(c * .025) h); --ink: #222326; --muted: #6f7279; --grey: #74777f; --ink-button: #2b2d33;
+  --frame: #ffffff; --edge: oklch(from var(--accent) .91 calc(c * .15) h); --edge-deep: oklch(from var(--accent) .84 calc(c * .28) h); --wire: oklch(from var(--accent) .895 calc(c * .08) h); --shade: oklch(from var(--accent) .5 calc(c * .25) h);
+  --tile: #fcfcfd; --tile-end: oklch(from var(--accent) .955 calc(c * .07) h); --tile-rim: #ffffff; --side: #ededf0; --side-deep: #dadce2; --sign: oklch(from var(--accent) .87 calc(c * .24) h); --sign-deep: oklch(from var(--accent) .79 calc(c * .32) h); --press: #ffffff;
   --font: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 [data-theme="dark"] .art {
@@ -162,6 +162,7 @@ export const css = `
   @media (prefers-reduced-motion: no-preference) {
     .line { stroke-dasharray: 1; animation: art-draw .9s cubic-bezier(.6, 0, .2, 1) backwards; }
     .light { animation: art-flow var(--time) linear var(--wait) infinite; }
+    .line ~ g { animation: art-come .4s ease-out .8s backwards; } /* first the line, then its light */
     .glow { animation: art-glow var(--time) ease-out var(--wait) infinite; }
     &.wait * { animation-play-state: paused !important; }
   }
@@ -169,6 +170,7 @@ export const css = `
 /* Both ends need "* 1px": without a unit the browser jumps from one value to the other, and the light seems to stand still. */
 @keyframes art-flow { from { stroke-dashoffset: calc(var(--lead) * 1px); } to { stroke-dashoffset: calc((var(--lead) - var(--gap)) * 1px); } }
 @keyframes art-glow { 0% { opacity: 1; } 65%, 90% { opacity: .12; } 100% { opacity: 1; } }
+@keyframes art-come { from { opacity: 0; } }
 @keyframes art-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 `;
 /** A picture that is not in view waits. */

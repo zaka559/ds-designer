@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launchBrowser } from './browser.js';
-import { decode, filesIn, readDesign, SIZES, type Design, type Page, type Size } from './design.js';
+import { decode, filesIn, readDesign, SIZES, statesOf, type Design, type Page, type Size } from './design.js';
 import type { Artwork } from './measure.js';
 import { ToolError, type Answer } from './output.js';
 import { startServer } from './server.js';
@@ -91,13 +91,6 @@ function choosePages(design: Design, wanted: string[]): Page[] {
     if (!page) throw new ToolError(`"${name}" is not a page of this design. Pages: ${design.pages.map((p) => p.file).join(', ') || 'none'}`);
     return page;
   });
-}
-
-export function statesOf(html: string): string[] {
-  const tags = html.match(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? [];
-  const tag = tags.find((t) => /\sname\s*=\s*["']?design-states\b/i.test(t)) ?? '';
-  const content = /content\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] ?? '';
-  return [...new Set(content.split(/\s+/).filter((s) => /^[\w-]+$/.test(s)))];
 }
 
 /** The one tokens.css of the design. */

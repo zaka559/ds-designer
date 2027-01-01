@@ -87,6 +87,8 @@ nav a { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-ra
 nav a:hover { background: #f0f0f0; }
 nav a[aria-current] { background: #e8e8e8; font-weight: 500; }
 nav a:focus-visible { outline-offset: -2px; }
+nav ul ul { gap: 0; margin: 2px 0 6px 12px; padding-left: 4px; border-left: 1px solid #dcdcdc; }
+nav ul ul a { padding: 5px 8px; font-size: 13px; color: #404040; }
 .dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #1769d2; }
 .picture { position: relative; order: -1; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid #dcdcdc; border-radius: 6px; background: #dedede; }
 .picture iframe { position: absolute; top: 0; left: 0; pointer-events: none; }
@@ -207,21 +209,30 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
   const size = () => (page.sizes.includes(chosen) ? chosen : page.sizes[0]);
   const stage = $('stage'), screen = $('screen');
   const marked = new Set();
-  let frame;
+  let frame, state = '';
 
+  function named(p, s) {
+    return p.file + (s ? '#' + s : '');
+  }
   function list() {
     const focused = document.activeElement?.closest('#pages a')?.title;
-    $('pages').replaceChildren(...pages.map((p) => {
-      const link = make('a', { href: address(p), title: p.file }, make('span', { className: 'title', textContent: p.title }), ' ');
-      if (!p.exists) link.append(make('span', { className: 'picture empty', textContent: 'Not designed yet' }));
-      else if (!isSmall.matches) link.append(picture(p));
+    const open = (link, p, s) => {
       if (!isSmall.matches) link.addEventListener('click', (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
         page = p;
+        state = s;
         show();
       });
-      return make('li', {}, link);
+      return link;
+    };
+    $('pages').replaceChildren(...pages.map((p) => {
+      const link = make('a', { href: address(p), title: p.file }, make('span', { className: 'title', textContent: p.title }), ' ');
+      if (!p.exists) link.append(make('span', { className: 'picture empty', textContent: 'Not designed yet' }));
+      else if (!isSmall.matches) link.append(picture(p));
+      const item = make('li', {}, open(link, p, ''));
+      if (p.states.length) item.append(make('ul', {}, ...p.states.map((s) => make('li', {}, open(make('a', { href: address(p) + '#' + s, title: named(p, s), textContent: s[0].toUpperCase() + s.slice(1).replaceAll('-', ' ') }), p, s)))));
+      return item;
     }));
     if (focused) link(focused)?.focus();
   }
@@ -251,6 +262,7 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
     shown = text;
     pages = JSON.parse(text);
     page = pages.find((p) => p.file === file) ?? pages[0];
+    if (!page.states.includes(state)) state = '';
     list();
     if (key() === before) bar();
     else show();
@@ -299,14 +311,14 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
   function bar() {
     marked.delete(page.file);
     dots();
-    for (const a of $('pages').querySelectorAll('a')) a.toggleAttribute('aria-current', a.title === page.file);
-    const current = link(page.file);
+    for (const a of $('pages').querySelectorAll('a')) a.removeAttribute('aria-current');
+    const current = link(named(page, state));
     current.setAttribute('aria-current', 'page');
     current.scrollIntoView({ block: 'nearest' });
     $('title').textContent = page.title;
     $('sizes').hidden = page.sizes.length < 2 || !page.exists;
     for (const input of document.querySelectorAll('[name="size"]')) input.checked = input.value === size();
-    $('alone').href = address(page);
+    $('alone').href = address(page) + (state && '#' + state);
     query.set('page', page.file);
     query.set('size', size());
     history.replaceState(null, '', '?' + String(query).replaceAll('%2F', '/'));
@@ -323,7 +335,7 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
     }
     frame = make('iframe', { name: 'ds-' + size(), title: page.title });
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals');
-    frame.src = address(page);
+    frame.src = address(page) + (state && '#' + state);
     frame.addEventListener('load', follow);
     screen.replaceChildren(frame);
     fit();
@@ -337,6 +349,7 @@ const SCRIPT = String.raw`({ pages, sizes, version, phoneLike, rim }) => {
     if (!next || next === page) return;
     const before = size();
     page = next;
+    state = '';
     if (size() !== before || !page.exists) show();
     else bar();
   }

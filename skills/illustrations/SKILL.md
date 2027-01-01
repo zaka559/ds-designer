@@ -15,7 +15,7 @@ Not for photos, people, mascots or detailed scenes. Those stay a placeholder.
 
 Set it once, in `tokens.css`: `:root { --brand: #0f9d63; }`. All tones are calculated from it: dark and light sides, shadows, soft greys, the light in the lines, the signs. Use the same `--brand` for the buttons and for the icons of the page (they have `currentColor`), so that everything belongs together.
 
-- `--brand-2`, `--brand-3`: the other two colors of the small illustrations, when the brand has them. Without them they are calculated.
+- `--brand-2`, `--brand-3`: the other two colors of the small illustrations, when the brand has them. Without them: a neighbour of the brand color, and a warm light.
 - `--brand-on`: a dark color for the signs, when the brand color is light, such as yellow.
 - Never write a color into a picture. Use the names of the parts, such as `main`, `second`, `pale`. Red only means that something failed.
 
@@ -41,6 +41,8 @@ put('index.html', { shared: defs, parts, script });
 In the page: `<link rel="stylesheet" href="illustrations/kit.css">`, and a place for each: `<!-- picture: shared --><!-- /picture -->` once at the start of the body, `<!-- picture: parts --><!-- /picture -->` where the picture goes, `<!-- picture: script --><!-- /picture -->` at the end. Give `.art` a height, and the card `overflow: hidden`.
 
 The signs come from `assets/icons.svg`: `ds-designer add <folder> icon --set phosphor code-bold`. Filled and bold ones read best at this size.
+
+Parts of both files fit into one picture, for example a phone from `spots.mjs` with a line from `kit.mjs`: `spot(body, { cls: 'art' })`, with both style texts (`tokens + css` and `spotCss`) and both shared places (`defs` and `spotDefs`) in the page.
 
 Full examples, with every part in use:
 - `ds-designer guide illustrations/concepts.mjs`: layers of a payment, a city with a route, a week with a chosen time, guards around a centre.

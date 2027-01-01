@@ -12,6 +12,7 @@ const font = (style: string, weight: number) => `fonts {\n  name: "X"\n  style: 
 const META: Record<string, string> = {
   'ofl/familjengrotesk': `name: "Familjen Grotesk"\n${font('normal', 400)}${font('italic', 400)}subsets: "latin"\nsubsets: "latin-ext"\nsubsets: "menu"\nsubsets: "vietnamese"\naxes {\n  tag: "wght"\n  min_value: 400.0\n  max_value: 700.0\n}\n`,
   'ofl/bebasneue': `name: "Bebas Neue"\n${font('normal', 400)}subsets: "latin"\nsubsets: "menu"\n`,
+  'ofl/wide': `name: "Wide"\n${font('normal', 400)}subsets: "latin"\naxes {\n  tag: "wdth"\n  min_value: 75.0\n  max_value: 125.0\n}\naxes {\n  tag: "wght"\n  min_value: 100.0\n  max_value: 900.0\n}\n`,
   'ofl/molle': `name: "Molle"\n${font('italic', 400)}subsets: "latin"\nsubsets: "menu"\n`,
   'ufl/ubuntu': `name: "Ubuntu"\n${[300, 400, 500, 700].map((w) => font('normal', w) + font('italic', w)).join('')}subsets: "latin"\nsubsets: "arabic"\n`,
 };
@@ -53,6 +54,10 @@ test('font: asks for the range or for its own weights, and sends nothing but the
     'Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700',
   ]);
   assert.ok(asked.every((a) => !a.includes('ds-designer') && !a.includes(path.basename(dir))));
+});
+
+test('font: other axes of a font are named, because only the weights are saved', async (t) => {
+  assert.match((await addFont(designFolder(t, {}), 'Wide', [], google())).use.at(-1)!, /Only the weights are saved\. This font can also change: wdth/);
 });
 
 test('font: a font with only an italic style is saved without asking for it', async (t) => {

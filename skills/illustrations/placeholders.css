@@ -1,9 +1,11 @@
 /* A place for a photo that is still missing. The colors come from --brand. */
-.placeholder { --placeholder-base: #fff; position: relative; overflow: hidden; margin: 0; aspect-ratio: 400 / 260; border-radius: 16px; background: color-mix(in oklab, var(--brand, #1d68f6) 9%, var(--placeholder-base)); }
+.placeholder { --placeholder-base: #fff; container-type: inline-size; position: relative; overflow: hidden; margin: 0; aspect-ratio: 400 / 260; border-radius: 16px; background: color-mix(in oklab, var(--brand, #1d68f6) 9%, var(--placeholder-base)); }
 [data-theme="dark"] .placeholder { --placeholder-base: #1a202b; --placeholder-light: color-mix(in oklab, var(--brand, #1d68f6) 22%, #5b677c); }
 .placeholder > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .placeholder > figcaption { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 6px 11px; border-radius: 9px; background: var(--placeholder-base); color: color-mix(in oklab, var(--brand, #1d68f6) 14%, #20242c); font-size: 14px; line-height: 1.35; font-weight: 500; }
 [data-theme="dark"] .placeholder > figcaption { color: #eef1f7; }
+/* No room for words: only screen readers get them. */
+@container (max-width: 199px) { .placeholder > figcaption { inset: 0 auto auto 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } }
 
 /* For handing over: a frame with the size that is needed. "frame" on one placeholder, or "show-sizes" on the body for all. */
 .placeholder.frame, .show-sizes .placeholder { --soft: color-mix(in oklab, var(--brand, #1d68f6) 18%, var(--placeholder-base)); background: color-mix(in oklab, var(--brand, #1d68f6) 4%, var(--placeholder-base)); }
